@@ -670,6 +670,9 @@ a {
 }
 
 /* curiosidades */
+:root {
+  color-scheme: light;
+}
 .fact {
   display: flex;
   gap: 14px;
@@ -852,6 +855,7 @@ body.intro-open {
 
 /* ---------------- lado sombrio (modo noite) ---------------- */
 [data-theme='dark'] {
+  color-scheme: dark;
   --cream: #141a33;
   --paper: #1e2647;
   --wood-dark: #f6ebdd;
@@ -883,6 +887,7 @@ body.intro-open {
   color: #4a2e1f;
 }
 [data-theme='dark'] .counter {
+  color: #fff6ea;
   background-color: #5a3a2a;
   border-color: #0b0f22;
   box-shadow: 0 8px 0 #0b0f22, 0 0 40px -10px var(--saber-blue);
