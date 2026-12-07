@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      try { if (localStorage.getItem('cafe-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cesar Morales Leonardo — Engenheiro de Software Sênior · IA & Cloud</title>
+    <meta
+      name="description"
+      content="Portfólio de Cesar Morales Leonardo, engenheiro de software sênior em IA e cloud: experiência, projetos, formação e certificações."
+    />
+    <meta property="og:title" content="Cesar Morales Leonardo — Senior Software Engineer · AI & Cloud" />
+    <meta property="og:description" content="Puxe uma cadeira no meu café e conheça minha experiência, projetos e certificações." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#FBF3E4" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body id="top">
+    <div id="intro" class="intro" hidden></div>
+    <a class="skip-link" href="#content">Pular para o conteúdo</a>
+    <header id="site-header" class="site-header"></header>
+    <div id="stage" class="stage" hidden>
+      <canvas id="planet" aria-hidden="true"></canvas>
+      <div id="labels" class="labels"></div>
+      <section id="hero-card" class="hero-card" aria-label="Apresentação"></section>
+      <p id="hint" class="hint" aria-hidden="true"></p>
+    </div>
+    <aside id="panel" class="panel" role="dialog" aria-modal="true" hidden>
+      <div class="panel-bar"></div>
+      <div class="panel-body" tabindex="-1"></div>
+    </aside>
+    <section id="hero" class="hero" aria-label="Apresentação"></section>
+    <main id="content" tabindex="-1"></main>
+    <footer id="site-footer" class="site-footer"></footer>
+    <noscript>
+      <div style="max-width: 640px; margin: 40px auto; padding: 24px; font-family: sans-serif">
+        <h1>Cesar Morales Leonardo</h1>
+        <p>Engenheiro de Software Sênior · IA &amp; Cloud — Salto, SP, Brasil.</p>
+        <p>
+          <a href="mailto:cmoralesleonardo@gmail.com">E-mail</a> ·
+          <a href="https://www.linkedin.com/in/cesar-morales-leonardo-131a10213">LinkedIn</a> ·
+          <a href="https://github.com/CMLeonardo">GitHub</a>
+        </p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
