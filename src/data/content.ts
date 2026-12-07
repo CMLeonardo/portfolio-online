@@ -54,8 +54,8 @@ export const profile = {
   name: 'Cesar Morales Leonardo',
   role: { pt: 'Engenheiro de Software Sênior · IA & Cloud', en: 'Senior Software Engineer · AI & Cloud' } as L,
   location: {
-    pt: 'Salto, SP, Brasil · Aberto a mudança para a Irlanda',
-    en: 'Salto, SP, Brazil · Open to relocating to Ireland',
+    pt: 'Salto, SP, Brasil · Aberto a mudança',
+    en: 'Salto, SP, Brazil · Open to relocating',
   } as L,
   tagline: {
     pt: 'Quase 6 anos no Itaú Unibanco criando soluções cloud-native e de IA em AWS e Azure.',
@@ -92,7 +92,7 @@ export const education: Education[] = [
   {
     course: { pt: 'Tecnólogo em Análise e Desenvolvimento de Sistemas', en: 'Technologist Degree in Systems Analysis and Development' },
     institution: 'CEUNSP',
-    period: { pt: 'Previsão: dez/2026', en: 'Expected Dec 2026' },
+    period: { pt: '2025 - 2026', en: '2025 - 2026' },
   },
 ];
 
@@ -130,6 +130,25 @@ export const projects: Project[] = [
       en: 'Web app that generates personalised training plans with the Google Gemini API.',
     },
     tech: ['JavaScript', 'Gemini API'],
+    repo: 'https://github.com/bruno-leonardo25/academ.ia',
+  },
+  {
+    name: 'InkTrove',
+    description: {
+      pt: 'Sistema de gestão privado para um estúdio de tatuagem, feito com Spec-Driven Development. Login seguro (Argon2id, sessão em cookie, CSRF, limite de tentativas), cadastro e busca de clientes, anamnese e termo de consentimento. Próximas fases: tatuagens, galeria, financeiro, estoque e aftercare.',
+      en: 'Private management system for a tattoo studio, built with Spec-Driven Development. Secure login (Argon2id, cookie sessions, CSRF, rate limiting), client records and search, health questionnaire and consent form. Next phases: tattoos, gallery, finance, stock and aftercare.',
+    },
+    tech: ['FastAPI', 'Next.js', 'TypeScript', 'PostgreSQL', 'SQLAlchemy', 'Docker', 'Spec Kit'],
+    repo: 'https://github.com/CMLeonardo/InkTrove',
+  },
+  {
+    name: 'FitChat',
+    description: {
+      pt: 'Chat no estilo WhatsApp para registrar exercícios em texto livre: o bot reconhece 14 modalidades, estima as calorias (MET × peso × tempo, ajustado pela intensidade) e guarda tudo num histórico com gráfico e ranking. Login próprio por usuário.',
+      en: 'WhatsApp-style chat to log workouts in plain text: the bot recognises 14 sports, estimates calories (MET × weight × time, adjusted for intensity) and keeps everything in a history with a chart and ranking. Per-user login.',
+    },
+    tech: ['Node.js', 'Express', 'PostgreSQL', 'JavaScript', 'Docker'],
+    repo: 'https://github.com/CMLeonardo/Fitchat',
   },
   {
     name: 'One Click Hackathon — 2º lugar',
@@ -151,10 +170,11 @@ export const projects: Project[] = [
   {
     name: 'Café Portfolio',
     description: {
-      pt: 'Este portfólio! Um café aconchegante com ilustrações vetoriais próprias, bilíngue e sem framework.',
-      en: 'This portfolio! A cozy café with hand-made vector illustrations, bilingual and framework-free.',
+      pt: 'Este portfólio! Um café espacial aconchegante: depois da abertura com texto subindo, um planeta deserto em 3D gira sozinho e pode ser arrastado; cada lugar dele dá zoom e abre uma seção. Bilíngue, com modo noite, versão em página única e sem framework.',
+      en: 'This portfolio! A cozy space café: after the opening crawl, a 3D desert planet spins on its own and can be dragged; each place on it zooms in and opens a section. Bilingual, with dark mode, a one-page version and no framework.',
     },
-    tech: ['TypeScript', 'Vite', 'SVG', 'CSS'],
+    tech: ['TypeScript', 'Three.js', 'Vite', 'SVG', 'CSS', 'Vercel'],
+    repo: 'https://github.com/CMLeonardo/portfolio-online',
   },
 ];
 
@@ -164,7 +184,7 @@ export const experience: Job[] = [
     company: 'Itaú Unibanco',
     period: { pt: 'dez/2024 – atual', en: 'Dec 2024 – present' },
     description: {
-      pt: 'Co-lidero a plataforma de resposta a incidentes com IA e arquiteto um sistema multiagente hub-and-spoke com MCP.',
+      pt: 'Co-lider a plataforma de resposta a incidentes com IA e arquiteto um sistema multiagente hub-and-spoke com MCP.',
       en: 'Co-lead the AI incident-response platform and architect a hub-and-spoke multi-agent system with MCP.',
     },
     highlights: [
@@ -204,6 +224,5 @@ export const curiosities: Curiosity[] = [
   { icon: '🎤', text: { pt: 'Palestrante no IFCiência 2026 sobre IA no desenvolvimento de software e serviços financeiros.', en: 'Speaker at IFCiência 2026 on AI in software development and financial services.' } },
   { icon: '📣', text: { pt: 'Organizo tech talks trimestrais para a comunidade de engenharia.', en: 'I host quarterly tech talks for the engineering community.' } },
   { icon: '🗣️', text: { pt: 'Falo português (nativo), inglês (fluente) e espanhol (intermediário).', en: 'I speak Portuguese (native), English (fluent) and Spanish (intermediate).' } },
-  { icon: '☘️', text: { pt: 'Aberto a mudança para a Irlanda, com disponibilidade em até 3 meses.', en: 'Open to relocating to Ireland, available within 3 months.' } },
   { icon: '🐈', text: { pt: 'Noivo da Analia e tutor de dois gatinhos: um preto e uma tricolor.', en: 'Engaged to Analia and dad to two cats: a black one and a calico.' } },
 ];

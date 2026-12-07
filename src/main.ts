@@ -87,8 +87,11 @@ function showIntro() {
     seen = localStorage.getItem('cafe-intro') === '1';
   } catch {}
   if (seen || reduced.matches) return;
-  const c = ui.intro[getLang()];
-  el.innerHTML = `
+  // monta a abertura no idioma atual (refeita ao trocar de idioma, recomeçando o texto)
+  const fill = () => {
+    const lang = getLang();
+    const c = ui.intro[lang];
+    el.innerHTML = `
     <div class="intro-stars" aria-hidden="true"></div>
     <p class="intro-lead">${esc(c.lead)}</p>
     <div class="crawl-view" aria-hidden="true">
@@ -100,8 +103,16 @@ function showIntro() {
     </div>
     <div class="intro-actions">
       <button type="button" class="btn btn-primary" data-intro-close>${t(ui.enterCafe)}</button>
-      <button type="button" class="btn btn-ghost" data-intro-close>${t(ui.skipIntro)}</button>
+      <button type="button" class="btn btn-ghost" data-intro-lang lang="${lang === 'pt' ? 'en' : 'pt-BR'}" aria-label="${t(ui.langSwitch)}">${lang === 'pt' ? 'English' : 'Português'}</button>
     </div>`;
+    el.querySelector('[data-intro-close]')!.addEventListener('click', close);
+    el.querySelector('[data-intro-lang]')!.addEventListener('click', () => {
+      setLang(getLang() === 'pt' ? 'en' : 'pt');
+      fill();
+      el.querySelector<HTMLButtonElement>('[data-intro-lang]')!.focus();
+    });
+    el.querySelector('.crawl')!.addEventListener('animationend', close);
+  };
   el.hidden = false;
   document.body.classList.add('intro-open');
   const close = () => {
@@ -114,12 +125,13 @@ function showIntro() {
     document.removeEventListener('keydown', onKey);
   };
   const onKey = (e: KeyboardEvent) => {
+    // Enter/Espaço no botão de idioma trocam o idioma, não fecham a abertura
+    if ((e.target as HTMLElement).closest?.('[data-intro-lang]') && e.key !== 'Escape') return;
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') close();
   };
-  el.querySelectorAll('[data-intro-close]').forEach((b) => b.addEventListener('click', close));
+  fill();
   document.addEventListener('keydown', onKey);
   el.querySelector<HTMLButtonElement>('[data-intro-close]')!.focus();
-  el.querySelector('.crawl')!.addEventListener('animationend', close);
 }
 
 function renderHeader() {

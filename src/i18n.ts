@@ -78,7 +78,6 @@ export const ui = {
     curiosities: { pt: 'Cantina', en: 'Cantina' },
     contact: { pt: 'Café', en: 'Café' },
   },
-  skipIntro: { pt: 'Pular', en: 'Skip' },
   enterCafe: { pt: 'Entrar no café', en: 'Enter the café' },
   intro: {
     pt: {
@@ -88,7 +87,7 @@ export const ui = {
       body: [
         'É um período de grande inovação. Um engenheiro de software, armado com IA e nuvem, reduziu incidentes críticos de horas para minutos nas galáxias do Itaú Unibanco.',
         'Entre agentes autônomos, pipelines de remediação e três prêmios de alta performance, ele aprendeu que todo grande sistema começa com um bom café.',
-        'Agora, ele busca uma nova missão — talvez nas terras verdes da Irlanda — enquanto dois gatos guardam o balcão e o café continua quentinho…',
+        'Agora, ele busca uma nova missão — enquanto dois gatos guardam o balcão e o café continua quentinho…',
       ],
     },
     en: {
@@ -98,7 +97,7 @@ export const ui = {
       body: [
         'It is a period of great innovation. A software engineer, armed with AI and the cloud, has cut critical incidents from hours to minutes across the galaxies of Itaú Unibanco.',
         'Between autonomous agents, remediation pipelines and three high-performance awards, he learned that every great system starts with a good coffee.',
-        'Now he seeks a new mission — perhaps in the green lands of Ireland — while two cats guard the counter and the coffee stays warm…',
+        'Now he seeks a new mission —  while two cats guard the counter and the coffee stays warm…',
       ],
     },
   },
