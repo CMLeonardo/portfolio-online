@@ -168,10 +168,10 @@ export const projects: Project[] = [
     repo: 'https://github.com/CMLeonardo/dailyai',
   },
   {
-    name: 'Café Portfolio',
+    name: 'Mundo do Cesar',
     description: {
-      pt: 'Este portfólio! Um café espacial aconchegante: depois da abertura com texto subindo, um planeta deserto em 3D gira sozinho e pode ser arrastado; cada lugar dele dá zoom e abre uma seção. Bilíngue, com modo noite, versão em página única e sem framework.',
-      en: 'This portfolio! A cozy space café: after the opening crawl, a 3D desert planet spins on its own and can be dragged; each place on it zooms in and opens a section. Bilingual, with dark mode, a one-page version and no framework.',
+      pt: 'Este portfólio! Depois da abertura com texto subindo, um planeta em 3D gira sozinho e pode ser arrastado. Cada lugar é algo de que eu gosto e abre uma seção: a montanha da carreira, o castelo dos projetos, o ginásio da formação, o salão dos sabres das certificações, o notebook das curiosidades e o café do contato. Bilíngue, com modo noite, versão em página única e sem framework.',
+      en: 'This portfolio! After the opening crawl, a 3D planet spins on its own and can be dragged. Each place is something I love and opens a section: the career mountain, the projects castle, the education gym, the certifications saber hall, the fun-facts laptop and the contact café. Bilingual, with dark mode, a one-page version and no framework.',
     },
     tech: ['TypeScript', 'Three.js', 'Vite', 'SVG', 'CSS', 'Vercel'],
     repo: 'https://github.com/CMLeonardo/portfolio-online',

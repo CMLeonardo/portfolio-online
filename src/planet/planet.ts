@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SECTION_ORDER, type SectionId } from '../ui/sections';
-import { C, buildLocation, outlineMat, part, ship, toonGradient, windowMat } from './buildings';
+import { C, buildLocation, outlineMat, part, screenMat, ship, toonGradient, windowMat } from './buildings';
 
 const R = 2;
 const FOV = 35;
@@ -199,17 +199,31 @@ export function createPlanet(o: PlanetOptions) {
   const pickables: THREE.Object3D[] = [ground];
   const spinners: THREE.Object3D[] = [];
   const steams: THREE.Object3D[] = [];
+  const flags: THREE.Object3D[] = [];
+  const bobs: { o: THREE.Object3D; y: number }[] = [];
+  const pulses: THREE.Object3D[] = [];
   for (const id of SECTION_ORDER) {
     const g = buildLocation(id);
     const d = siteDirs[id];
     g.position.copy(d).multiplyScalar(R + 0.005);
-    g.quaternion.setFromUnitVectors(up, d);
+    // frente do lugar (+z) virada para o "sul", de onde a câmera olha ao dar zoom
+    const [lat, lon] = SITES[id];
+    const south = new THREE.Vector3(
+      Math.sin(rad(lat)) * Math.sin(rad(lon)),
+      -Math.cos(rad(lat)),
+      Math.sin(rad(lat)) * Math.cos(rad(lon)),
+    );
+    const side = new THREE.Vector3().crossVectors(d, south);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, south));
     g.scale.setScalar(1.6);
     planet.add(g);
     g.traverse((x) => {
       if ((x as THREE.Mesh).isMesh && (x as THREE.Mesh).material !== outlineMat) pickables.push(x);
       if (x.name === 'spin') spinners.push(x);
       if (x.name === 'steam') steams.push(x);
+      if (x.name === 'flag') flags.push(x);
+      if (x.name === 'bob') bobs.push({ o: x, y: x.position.y });
+      if (x.name === 'pulse') pulses.push(x);
     });
   }
 
@@ -405,6 +419,7 @@ export function createPlanet(o: PlanetOptions) {
     sun1.intensity = dark ? 1.2 : 2.4;
     sun2.intensity = dark ? 0.35 : 1.1;
     windowMat.emissiveIntensity = dark ? 1.6 : 0.25;
+    screenMat.emissiveIntensity = dark ? 1.4 : 0.3;
     atmoMat.uniforms.c.value.set(dark ? 0x6fa8ff : 0xffe2c4);
     starMat.opacity = dark ? 1 : 0.35;
     sunMat.opacity = dark ? 0.25 : 1;
@@ -449,6 +464,12 @@ export function createPlanet(o: PlanetOptions) {
       const t = (now / 1400 + i * 0.5) % 1;
       s.position.y = 0.24 + t * 0.12;
       s.scale.setScalar(1 - t * 0.5);
+    });
+    flags.forEach((f, i) => (f.rotation.y = Math.sin(now / 380 + i) * 0.35));
+    bobs.forEach(({ o, y }, i) => (o.position.y = y + Math.sin(now / 700 + i) * 0.015));
+    pulses.forEach((p, i) => {
+      const k = 1 + Math.sin(now / 90 + i * 2) * 0.05 + Math.sin(now / 37 + i) * 0.03;
+      p.scale.set(k, 1, k);
     });
     orbit.rotation.y += dt * 0.22;
 

@@ -1,7 +1,7 @@
 import './style.css';
 import { profile } from './data/content';
 import { getLang, onLang, setLang, t, ui } from './i18n';
-import { mugLogo, sectionIcons } from './illustrations';
+import { sectionIcons, worldLogo } from './illustrations';
 import type { Planet } from './planet/planet';
 import {
   SECTION_ORDER,
@@ -141,7 +141,7 @@ function renderHeader() {
     : '';
   header.innerHTML = `
     <div class="wrap header-inner">
-      <a class="brand" href="${onPlanet ? '#/' : '#top'}">${mugLogo}<span>${getLang() === 'pt' ? `Café <em>do</em> ${esc(first)}` : `${esc(first)}<em>’s</em> Café`}</span></a>
+      <a class="brand" href="${onPlanet ? '#/' : '#top'}">${worldLogo}<span>${getLang() === 'pt' ? `Mundo <em>do</em> ${esc(first)}` : `${esc(first)}<em>’s</em> World`}</span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="bars" aria-hidden="true"></span><span class="sr-only">${t(ui.menu)}</span>
       </button>

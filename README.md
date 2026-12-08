@@ -1,8 +1,8 @@
-# Café do Cesar · portfólio
+# Mundo do Cesar · portfólio
 
-Um portfólio em forma de **café espacial**. Depois de uma abertura com texto subindo pelas estrelas, aparece um
-planeta deserto em 3D que gira sozinho e pode ser arrastado. Cada lugar do planeta é uma seção do currículo:
-clique, a câmera voa até lá e um painel abre com o conteúdo.
+Um portfólio em forma de **planeta**: o mundo do Cesar. Depois de uma abertura com texto subindo pelas estrelas,
+aparece um planeta em 3D que gira sozinho e pode ser arrastado. Cada lugar do planeta é algo de que eu gosto e
+abre uma seção do currículo: clique, a câmera voa até lá e um painel abre com o conteúdo.
 
 Bilíngue (PT/EN), com modo noite, versão em página única e sem framework: Vite + TypeScript + Three.js.
 
@@ -10,18 +10,18 @@ Bilíngue (PT/EN), com modo noite, versão em página única e sem framework: Vi
 
 ## Como navegar
 
-1. **Abertura.** O texto sobe pelas estrelas. O botão ao lado de "Entrar no café" troca o idioma da abertura
+1. **Abertura.** O texto sobe pelas estrelas. O botão ao lado de "Entrar no mundo" troca o idioma da abertura
    entre português e inglês. Quem volta ao site vai direto para o planeta.
 2. **Planeta.** Arraste para girar (mouse ou dedo). Sem interação, ele volta a girar sozinho depois de 4 s.
 3. **Lugares.** Seis construções, uma por seção:
 
    | Lugar | Seção |
    |---|---|
-   | Porto estelar | Experiência |
-   | Hangar | Projetos |
-   | Templo | Formação |
-   | Salão das medalhas | Certificações |
-   | Cantina | Curiosidades |
+   | Montanha com bandeira e trilha de lanternas | Experiência |
+   | Castelo de RPG com cristal girando | Projetos |
+   | Ginásio com insígnias | Formação |
+   | Salão dos sabres de energia | Certificações |
+   | Notebook com um gatinho | Curiosidades |
    | Café | Contato |
 
 4. **Painel.** Mostra a seção, com setas para o lugar anterior e o próximo. Fecha com ✕, Esc ou o botão
@@ -30,7 +30,7 @@ Bilíngue (PT/EN), com modo noite, versão em página única e sem framework: Vi
 
 | Painel de uma seção | Abertura |
 |---|---|
-| ![Câmera aproximada do hangar com o painel de projetos aberto](docs/images/painel.png) | ![Texto de abertura subindo com os botões de entrar e de idioma](docs/images/abertura.png) |
+| ![Câmera aproximada de um lugar com o painel da seção aberto](docs/images/painel.png) | ![Texto de abertura subindo com os botões de entrar e de idioma](docs/images/abertura.png) |
 
 | Modo noite | Celular |
 |---|---|
@@ -47,7 +47,8 @@ Bilíngue (PT/EN), com modo noite, versão em página única e sem framework: Vi
 - **Plano B.** Sem WebGL, com `prefers-reduced-motion` ou em aparelho fraco, o site abre direto na página
   única. Se o 3D falhar ao carregar, idem.
 - **Visual.** Material toon com 3 tons, contornos por casco invertido, dunas por ruído, atmosfera com brilho
-  fresnel, dois sóis e uma nave em órbita. No modo noite, as janelas acendem.
+  fresnel, dois sóis e uma nave em órbita. A bandeira tremula, os sabres pulsam e o balão do notebook flutua.
+  No modo noite, as janelas, as lanternas e a tela acendem.
 
 ## Rodar
 
