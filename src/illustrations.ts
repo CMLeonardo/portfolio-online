@@ -1,5 +1,5 @@
 /**
- * Ilustrações vetoriais originais (SVG inline), estilo aconchegante:
+ * Ilustrações vetoriais originais (SVG inline) do Mundo do Cesar, estilo aconchegante:
  * formas arredondadas, contorno marrom-escuro e cores quentes.
  */
 
@@ -172,31 +172,40 @@ const icon = (body: string) => `<svg class="ico" viewBox="0 0 48 48" aria-hidden
 /** Ícones das seções. */
 export const sectionIcons = {
   experience: icon(
-    `<rect x="4" y="6" width="40" height="36" rx="8" fill="#2E3460" ${SW}/>
-     <path d="M12 34 L20 24 L30 28 L38 14" fill="none" stroke="#7FD0FF" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/>
-     <circle cx="12" cy="34" r="3" fill="#F6C96B"/><circle cx="20" cy="24" r="2.5" fill="#FFF6DC"/>
-     <circle cx="30" cy="28" r="2.5" fill="#FFF6DC"/><circle cx="38" cy="14" r="4" fill="#E2485C" ${SW}/>
-     <circle cx="14" cy="13" r="1.2" fill="#FFF6DC"/><circle cx="36" cy="36" r="1.2" fill="#FFF6DC"/>`,
+    `<path d="M4 42 L18 20 L24 28 L32 12 L44 42 Z" fill="#C98B5B" ${SW}/>
+     <path d="M28 20 L32 12 L36 20 q-2 2 -4 0 q-2 2 -4 0 z" fill="#FFF9EE"/>
+     <path d="M32 12 V3" ${SW}/>
+     <path d="M32 3 h9 l-2 3 2 3 h-9" fill="#9E3B4B" ${SW}/>
+     <circle cx="14" cy="38" r="2.2" fill="#F6C96B"/><circle cx="22" cy="33" r="2.2" fill="#F6C96B"/>
+     <circle cx="28" cy="27" r="2.2" fill="#F6C96B"/><circle cx="31" cy="20" r="2.2" fill="#F6C96B"/>`,
   ),
   projects: icon(
-    `<path d="M24 4 q10 10 10 24 l6 8 h-32 l6 -8 q0 -14 10 -24 z" fill="#F4F1EA" ${SW}/>
-     <circle cx="24" cy="20" r="5" fill="#4FB7FF" ${SW}/>
-     <path d="M18 36 l2 6 M30 36 l-2 6" ${SW}/>
-     <path d="M20 42 q4 6 8 0" fill="#E9A23B" ${SW}/>`,
+    `<path d="M8 44 V20 h8 v6 h4 v-6 h8 v6 h4 v-6 h8 V44 Z" fill="#F4F1EA" ${SW}/>
+     <path d="M6 20 L12 8 L18 20 M30 20 L36 8 L42 20" fill="#9E3B4B" ${SW}/>
+     <path d="M20 44 v-9 a4 4 0 0 1 8 0 v9" fill="#2E3460" ${SW}/>
+     <path d="M24 4 l3 5 -3 5 -3 -5 z" fill="#4FB7FF" ${SW}/>`,
   ),
   education: icon(
-    `<path d="M4 18 l20 -10 20 10 -20 10 z" fill="#5E8C61" ${SW}/>
-     <path d="M12 22 v10 q12 8 24 0 v-10" fill="#7FAF73" ${SW}/>
-     <path d="M40 20 v12" stroke="${O}" stroke-width="3"/><circle cx="40" cy="34" r="3" fill="#E9A23B" ${SW}/>`,
+    `<path d="M6 42 V26 a18 14 0 0 1 36 0 V42 Z" fill="#FFF9EE" ${SW}/>
+     <path d="M6 26 a18 14 0 0 1 36 0" fill="#5E8C61" ${SW}/>
+     <rect x="19" y="32" width="10" height="10" rx="2" fill="#F6C96B" ${SW}/>
+     <path d="M24 4 l3 5 h5 l-4 4 2 5 -6 -3 -6 3 2 -5 -4 -4 h5 z" fill="#E9A23B" ${SW}/>`,
   ),
   certifications: icon(
-    `<path d="M16 26 l-6 16 8 -3 4 7 4 -14 M32 26 l6 16 -8 -3 -4 7 -4 -14" fill="#9E3B4B" ${SW}/>
-     <circle cx="24" cy="20" r="13" fill="#E9A23B" ${SW}/>
-     <path d="M24 13 l2.2 4.6 5 .7 -3.6 3.5 .9 5 -4.5 -2.4 -4.5 2.4 .9 -5 -3.6 -3.5 5 -.7 z" fill="#FFF9EE"/>`,
+    `<path d="M10 40 L36 8" stroke="#4FB7FF" stroke-width="9" stroke-linecap="round" opacity=".35"/>
+     <path d="M10 40 L36 8" stroke="#BFE8FF" stroke-width="4" stroke-linecap="round"/>
+     <path d="M38 40 L12 8" stroke="#6FE08A" stroke-width="9" stroke-linecap="round" opacity=".35"/>
+     <path d="M38 40 L12 8" stroke="#D2FFDC" stroke-width="4" stroke-linecap="round"/>
+     <path d="M6 45 L12 37" stroke="${O}" stroke-width="7" stroke-linecap="round"/>
+     <path d="M6 45 L12 37" stroke="#9AA4B8" stroke-width="3" stroke-linecap="round"/>
+     <path d="M42 45 L36 37" stroke="${O}" stroke-width="7" stroke-linecap="round"/>
+     <path d="M42 45 L36 37" stroke="#9AA4B8" stroke-width="3" stroke-linecap="round"/>`,
   ),
   curiosities: icon(
-    `<path d="M10 10 h28 a4 4 0 0 1 4 4 v16 a4 4 0 0 1 -4 4 h-14 l-8 8 v-8 h-6 a4 4 0 0 1 -4 -4 v-16 a4 4 0 0 1 4 -4 z" fill="#FFF9EE" ${SW}/>
-     <circle cx="16" cy="22" r="2.5" fill="${O}"/><circle cx="24" cy="22" r="2.5" fill="${O}"/><circle cx="32" cy="22" r="2.5" fill="${O}"/>`,
+    `<rect x="9" y="8" width="30" height="22" rx="3" fill="#2E3460" ${SW}/>
+     <path d="M14 14 h10 M14 19 h16 M14 24 h8" stroke="#7FD0FF" stroke-width="2.5" stroke-linecap="round"/>
+     <path d="M4 34 h40 l-3 6 h-34 z" fill="#D9D4CC" ${SW}/>
+     <path d="M20 34 h8" stroke="${O}" stroke-width="2.5" stroke-linecap="round"/>`,
   ),
   contact: icon(
     `<path d="M8 18 h26 l-2.5 16 a6 6 0 0 1 -6 5 h-9 a6 6 0 0 1 -6 -5 z" fill="#FFF9EE" ${SW}/>
@@ -207,14 +216,15 @@ export const sectionIcons = {
   ),
 };
 
-/** Xícara pequena para o logo. */
-export const mugLogo = `<svg class="logo-mug" viewBox="0 0 48 48" aria-hidden="true">
-  <path d="M8 18 h26 l-2.5 16 a6 6 0 0 1 -6 5 h-9 a6 6 0 0 1 -6 -5 z" fill="#FFF9EE" ${SW}/>
-     <path d="M34 21 h3 a5 5 0 0 1 0 10 h-5" fill="none" ${SW}/>
-     <ellipse cx="21" cy="18" rx="13" ry="3.5" fill="#8B5A3C" ${SW}/>
-     <path d="M4 43 h34" ${SW}/>
-     <path d="M16 12 q-3 -3 0 -6 M24 12 q-3 -3 0 -6" fill="none" stroke="#E9A23B" stroke-width="3" stroke-linecap="round"/>
-</svg>`;
+/** Planetinha com anel para o logo. */
+const ringBack = `<g transform="rotate(-20 24 24)"><path d="M3 24 a21 6 0 0 1 42 0" fill="none" stroke="#4A2E1F" stroke-width="7" stroke-linecap="round"/><path d="M3 24 a21 6 0 0 1 42 0" fill="none" stroke="#9E3B4B" stroke-width="3" stroke-linecap="round"/></g>`;
+const ringFront = `<g transform="rotate(-20 24 24)"><path d="M3 24 a21 6 0 0 0 42 0" fill="none" stroke="#4A2E1F" stroke-width="7" stroke-linecap="round"/><path d="M3 24 a21 6 0 0 0 42 0" fill="none" stroke="#9E3B4B" stroke-width="3" stroke-linecap="round"/></g>`;
+export const worldBody = `${ringBack}
+  <circle cx="24" cy="24" r="14" fill="#E9C48A" ${SW}/>
+  <path d="M14 18 q5 -2 10 0 q5 2 10 -1 M13 29 q6 -2 11 0 q5 2 10 -1" fill="none" stroke="#C98B5B" stroke-width="2.5" stroke-linecap="round"/>
+  ${ringFront}
+  <circle cx="41" cy="7" r="2" fill="#F6C96B"/><circle cx="7" cy="9" r="1.5" fill="#F6C96B"/>`;
+export const worldLogo = `<svg class="logo-mug" viewBox="0 0 48 48" aria-hidden="true">${worldBody}</svg>`;
 
 /** Ícones de links (traço simples). */
 export const linkIcons = {
