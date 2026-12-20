@@ -121,11 +121,12 @@ function body(id: SectionId): string {
     case 'certifications':
       return `<div class="grid grid-badges">${certifications
         .map(
-          (c) => `<article class="card badge reveal">
+          (c, i) => `<article class="card badge${i === 0 ? ' badge-wide' : ''} reveal">
             <span class="medal" aria-hidden="true">${sectionIcons.certifications}</span>
             <div>
               <h3>${esc(c.name)}</h3>
               <p class="meta">${esc(c.issuer)} · ${tx(c.year)}</p>
+              ${c.skills ? `<div class="tags">${c.skills.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : ''}
               ${c.url ? ext(c.url, `<span>${t(ui.credential)}</span>`, 'text-link') : ''}
             </div>
           </article>`,
