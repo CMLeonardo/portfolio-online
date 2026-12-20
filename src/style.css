@@ -587,7 +587,8 @@ a {
   grid-template-columns: repeat(3, 1fr);
 }
 .grid-badges {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  align-items: start;
 }
 
 /* experiência: linha do tempo */
@@ -667,6 +668,10 @@ a {
 .medal .ico {
   width: 46px;
   height: 46px;
+}
+
+.badge-wide {
+  grid-column: 1 / -1;
 }
 
 /* curiosidades */

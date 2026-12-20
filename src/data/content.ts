@@ -27,6 +27,7 @@ export interface Certification {
   issuer: string;
   year: string | L;
   url?: string;
+  skills?: string[];
 }
 
 export interface Project {
@@ -97,13 +98,80 @@ export const education: Education[] = [
 ];
 
 export const certifications: Certification[] = [
-  { name: 'Claude Certified Architect', issuer: 'Anthropic', year: { pt: 'Prova agendada · dez/2026', en: 'Exam scheduled · Dec 2026' } },
-  { name: 'AI-Assisted Software Engineering Immersion', issuer: 'Alura', year: { pt: 'nov/2026', en: 'Nov 2026' } },
-  { name: 'Associate – Generative AI', issuer: 'Itaú Unibanco', year: { pt: 'out/2026', en: 'Oct 2026' } },
-  { name: 'Microsoft Certified: Azure Fundamentals (AZ-900)', issuer: 'Microsoft', year: { pt: 'mai/2026', en: 'May 2026' } },
-  { name: 'Associate – Data Modelling', issuer: 'Itaú Unibanco', year: { pt: 'jan/2026', en: 'Jan 2026' } },
-  { name: 'AWS Certified Developer – Associate', issuer: 'Amazon Web Services', year: { pt: 'dez/2024', en: 'Dec 2024' } },
-  { name: 'AWS Certified Cloud Practitioner', issuer: 'Amazon Web Services', year: { pt: 'jul/2023', en: 'Jul 2023' } },
+  {
+    name: 'Claude Certified Architect – Foundations (CCAR-F)',
+    issuer: 'Anthropic',
+    year: { pt: 'dez/2026 · válida até dez/2027', en: 'Dec 2026 · valid until Dec 2027' },
+    url: 'https://www.credly.com/badges/837342f4-f3a4-4d77-a0a2-2d06997e6e28',
+    skills: [
+      'AI System Design',
+      'Claude Agent SDK',
+      'Claude Code',
+      'Context Management',
+      'Generative AI Architecture',
+      'LLMs',
+      'Multi-Agent Orchestration',
+      'Production Reliability',
+      'Prompt Engineering',
+      'Structured Output',
+      'Tool & MCP Design',
+    ],
+  },
+  {
+    name: 'AI-Assisted Software Engineering Immersion',
+    issuer: 'Alura',
+    year: { pt: 'nov/2026', en: 'Nov 2026' },
+    skills: ['Software Engineering', 'Generative AI', 'Google Cloud (GCP)', 'Google Antigravity', 'Google Workspace'],
+  },
+  {
+    name: 'Associate – Generative AI',
+    issuer: 'Itaú Unibanco',
+    year: { pt: 'out/2026', en: 'Oct 2026' },
+    url: 'https://www.credly.com/badges/c0ecc1f3-bfc2-470e-b7c4-b719da9dfc53',
+    skills: ['Generative AI', 'Model Architectures', 'Vector Databases', 'Prompt Engineering', 'Responsible AI'],
+  },
+  {
+    name: 'Microsoft Certified: Azure Fundamentals (AZ-900)',
+    issuer: 'Microsoft',
+    year: { pt: 'mai/2026', en: 'May 2026' },
+    url: 'https://learn.microsoft.com/api/credentials/share/pt-br/CesarLeonardo-9405/68D28F2EF7B25B1C',
+    skills: [
+      'Cloud Concepts (IaaS, PaaS, SaaS)',
+      'Azure Architecture',
+      'Compute & Networking',
+      'Azure Storage',
+      'Entra ID & RBAC',
+      'Governance & Cost Management',
+    ],
+  },
+  {
+    name: 'Associate – Data Modelling',
+    issuer: 'Itaú Unibanco',
+    year: { pt: 'jan/2026', en: 'Jan 2026' },
+    url: 'https://www.credly.com/badges/0856df02-b264-4280-8af6-38f5e17d5a07',
+    skills: ['Data Modelling', 'Logical Relational Models', 'Data Structures'],
+  },
+  {
+    name: 'AWS Certified Developer – Associate',
+    issuer: 'Amazon Web Services',
+    year: { pt: 'dez/2024 · válida até dez/2027', en: 'Dec 2024 · valid until Dec 2027' },
+    url: 'https://www.credly.com/badges/bdabfd3a-9b96-4619-9a0f-a25c6f193445',
+    skills: [
+      'Development with AWS Services',
+      'AWS SDK & CLI',
+      'Security',
+      'Deployment & CI/CD',
+      'Containers',
+      'Troubleshooting & Optimization',
+    ],
+  },
+  {
+    name: 'AWS Certified Cloud Practitioner',
+    issuer: 'Amazon Web Services',
+    year: { pt: 'jul/2023 · válida até dez/2027', en: 'Jul 2023 · valid until Dec 2027' },
+    url: 'https://www.credly.com/badges/633981c7-3667-4a6c-8af5-8953bb496820',
+    skills: ['Cloud Concepts', 'Security & Compliance', 'Cloud Technology & Services', 'Billing, Pricing & Support'],
+  },
 ];
 
 export const projects: Project[] = [
