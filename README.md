@@ -36,6 +36,19 @@ Bilíngue (PT/EN), com modo noite, versão em página única e sem framework: Vi
 |---|---|
 | ![Planeta à noite com janelas acesas](docs/images/noite.png) | <img src="docs/images/celular.png" width="260" alt="Planeta no celular com o cartão de apresentação embaixo"> |
 
+## Aba PDI
+
+`#/pdi` mostra o meu plano de estudos e abre no dia de hoje. As outras telas são a semana, o progresso por área e o
+que já concluí.
+A página é **só leitura**. O plano é editado no Claude e chega aqui como `public/pdi.json`.
+
+```
+PDI no Claude (edição)  →  scripts/pdi-export.mjs  →  public/pdi.json  →  commit na main  →  deploy da Vercel
+```
+
+O exportador só deixa passar as áreas e os campos listados nele. Notas, custos, resumos, resultados de simulado e a
+área Carreira ficam de fora. Não edite o `pdi.json` à mão: a próxima exportação sobrescreve.
+
 ## Detalhes
 
 - **Links diretos.** Cada seção tem endereço próprio: `#/projects`, `#/contact`… e `#/lista` abre a página
@@ -72,6 +85,8 @@ publicar.
 | `src/planet/planet.ts` | Cena 3D: planeta, câmera, arrasto, voo até os lugares e rótulos |
 | `src/planet/buildings.ts` | As seis construções, feitas com formas simples |
 | `src/ui/sections.ts` | Montagem das seções (usada no painel e na página única) |
+| `src/pdi/page.ts` | Aba PDI |
+| `scripts/pdi-export.mjs` | Gera o `public/pdi.json` com o que pode ser público |
 | `src/illustrations.ts` | Ilustrações e ícones em SVG |
 | `src/style.css` | Estilo; as cores ficam em variáveis CSS no topo |
 

@@ -34,9 +34,12 @@ function contactButtons() {
   return `<div class="btn-row">${out.join('')}</div>`;
 }
 
-/** Menu: no planeta os links abrem o painel (#/id); na lista, rolam até a seção. */
-export function renderNav(planet = false) {
-  return SECTION_ORDER.map((id) => `<a href="#${planet ? '/' : ''}${id}">${t(ui.sections[id])}</a>`).join('');
+/** Menu: no planeta os links abrem o painel (#/id); na lista, rolam até a seção. O PDI tem página própria. */
+export function renderNav(planet = false, onPdi = false) {
+  return (
+    SECTION_ORDER.map((id) => `<a href="#${planet ? '/' : ''}${id}">${t(ui.sections[id])}</a>`).join('') +
+    `<a href="#/pdi"${onPdi ? ' aria-current="page"' : ''}>PDI</a>`
+  );
 }
 
 /** Cartão de apresentação que fica sobre o planeta. */
