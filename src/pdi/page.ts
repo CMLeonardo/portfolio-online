@@ -9,6 +9,7 @@ import { esc } from '../ui/sections';
 interface Area { id: string; nome: string }
 interface Tema {
   id: string; area: string; nome: string; inicio: string; fim: string; entrega: string; link: string;
+  links: { nome: string; url: string }[];
   ok: boolean; okEm: string; topicos: { t: string; ok: boolean }[];
 }
 interface Cert { id: string; area: string; nome: string; emissor: string; data: string; ok: boolean; okEm: string; badge: string }
@@ -23,14 +24,14 @@ const EDITOR = 'https://claude.ai/artifact/HqfKbQ2wmkN6ME4gj73exT';
 
 const tx = {
   kicker: { pt: 'Plano de desenvolvimento individual', en: 'Personal development plan' },
-  title: { pt: 'O que estou estudando', en: "What I'm studying" },
   week: { pt: 'Semana', en: 'Week' },
   done: { pt: 'Concluídos', en: 'Completed' },
   edit: { pt: 'Editar (só eu)', en: 'Edit (just me)' },
   editHint: { pt: 'Abre o original no Claude, com a minha conta', en: 'Opens the original in Claude, with my account' },
   today: { pt: 'Hoje', en: 'Today' },
-  nextUp: { pt: 'Próximo estudo', en: 'Next up' },
-  allDone: { pt: 'Tudo concluído por hoje.', en: 'All done for today.' },
+  endOfDay: { pt: 'Fim do dia', en: 'End of day' },
+  exams: { pt: 'Próximas provas e certificados', en: 'Upcoming exams and certificates' },
+  noDates: { pt: 'Nenhuma data marcada.', en: 'No dates set.' },
   noMore: { pt: 'Nenhum estudo marcado daqui para a frente.', en: 'No study sessions ahead.' },
   prev: { pt: 'Semana anterior', en: 'Previous week' },
   next: { pt: 'Próxima semana', en: 'Next week' },
@@ -82,62 +83,123 @@ const nomeArea = (id: string) => dados!.areas.find((a) => a.id === id)?.nome ?? 
 const cls = (id: string) => `pdi-${id.replace(/[^a-z0-9-]/gi, '')}`;
 const chip = (id: string) => `<span class="pdi-chip ${cls(id)}">${esc(nomeArea(id))}</span>`;
 
-function cartaoBloco(b: Bloco) {
-  return `<article class="card pdi-now ${cls(b.area)}${b.ok ? ' is-ok' : ''}">
-    <p class="meta">${esc(b.ini)} · ${horas(b.h)} ${chip(b.area)}</p>
-    <h3>${esc(b.titulo)}</h3>
-    ${b.itens.length ? `<ul class="bullets">${b.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    ${b.ok ? `<p class="pdi-ok">✓ ${t(tx.isDone)}</p>` : ''}
-  </article>`;
+const pt = () => getLang() === 'pt';
+const soma = (l: Bloco[], f: (b: Bloco) => number) => l.reduce((x, b) => x + f(b), 0);
+/** "segunda, 28 de dezembro": sem o "-feira", como se fala. */
+const falado = (d: string) => longa(d).replace('-feira', '');
+const minusc = (s: string) => (pt() ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const emDias = (d: string) => {
+  const n = Math.round((dt(d).getTime() - dt(hoje()).getTime()) / 864e5);
+  if (n === 0) return pt() ? 'hoje' : 'today';
+  if (n === 1) return pt() ? 'amanhã' : 'tomorrow';
+  return pt() ? `em ${n} dias` : `in ${n} days`;
+};
+const daSemana = (d: Pdi, s: string) => d.blocos.filter((b) => b.dia >= s && b.dia <= mais(s, 6));
+
+function resumoSemana(bs: Bloco[]) {
+  if (!bs.length) return `<p class="pdi-sub">${t(tx.empty)}</p>`;
+  const feito = soma(bs, (b) => b.real), total = soma(bs, (b) => b.h), n = bs.filter((b) => b.ok).length;
+  return `<div class="pdi-bar" aria-hidden="true"><i style="width:${Math.min(100, (feito / total) * 100)}%"></i></div>
+    <p class="pdi-sub"><strong>${nH(feito)} h</strong> ${pt() ? `de ${nH(total)} h, ${n} de ${bs.length} blocos` : `of ${nH(total)} h, ${n} of ${bs.length} sessions`}</p>`;
+}
+
+/** Um bloco na linha do dia, com hora à esquerda e a cor da área. */
+function parada(d: Pdi, b: Bloco) {
+  const tema = d.temas.find((x) => x.id === b.tema);
+  return `<li class="${cls(b.area)}${b.ok ? ' is-ok' : ''}">
+    <p class="pdi-time">${esc(b.ini)}<small>${horas(b.h)}</small></p>
+    <span class="pdi-stop" aria-hidden="true">${b.ok ? '✓' : ''}</span>
+    <div class="pdi-stop-body">
+      <h3>${esc(b.titulo)}</h3>
+      <p class="pdi-sub">${chip(b.area)} ${tema ? esc(tema.nome) : ''}</p>
+      ${b.itens.length ? `<ul class="bullets">${b.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${b.ok ? `<p class="pdi-ok">✓ ${t(tx.isDone)}, ${horas(b.real)}</p>` : tema?.links?.length ? `<p class="pdi-links">${tema.links.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.nome)}</a>`).join('')}</p>` : ''}
+    </div>
+  </li>`;
+}
+
+function verHoje(d: Pdi) {
+  const h = hoje();
+  const deHoje = d.blocos.filter((b) => b.dia === h);
+  const falta = deHoje.filter((b) => !b.ok);
+  const prox = d.blocos.find((b) => !b.ok && b.dia > h);
+  const lista = deHoje.length ? deHoje : prox ? d.blocos.filter((b) => b.dia === prox.dia) : [];
+  const porArea = d.areas.map((a) => ({ n: a.nome, h: soma(falta.filter((b) => b.area === a.id), (b) => b.h) })).filter((x) => x.h);
+  const partes = porArea.map((x) => `${horas(x.h)} ${pt() ? 'de' : 'of'} ${x.n}`).join(pt() ? ' e ' : ' and ');
+  const frase = falta.length
+    ? pt()
+      ? porArea.length > 1 ? `São ${horas(soma(falta, (b) => b.h))} de estudo: ${partes}.` : `São ${partes}.`
+      : porArea.length > 1 ? `${horas(soma(falta, (b) => b.h))} of study: ${partes}.` : `${partes}.`
+    : deHoje.length
+      ? pt() ? `Dia concluído, com ${horas(soma(deHoje, (b) => b.real))} de estudo.` : `Day complete, with ${horas(soma(deHoje, (b) => b.real))} of study.`
+      : prox
+        ? pt() ? `Hoje é livre. O próximo estudo é ${minusc(falado(prox.dia))}, ${emDias(prox.dia)}.` : `Free day. The next session is on ${falado(prox.dia)}, ${emDias(prox.dia)}.`
+        : t(tx.noMore);
+
+  const s = segunda(h), bs = daSemana(d, s);
+  const provas = d.certs.filter((c) => !c.ok && c.data >= h).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 4);
+  return {
+    titulo: falado(h),
+    corpo: `<p class="pdi-lead">${esc(frase)}</p>
+    <div class="pdi-cols">
+      <section aria-label="${t(tx.today)}">
+        ${!deHoje.length && prox ? `<h2 class="pdi-h">${esc(falado(prox.dia))}</h2>` : ''}
+        ${lista.length ? `<ol class="pdi-route">${lista.map((b) => parada(d, b)).join('')}<li class="end"><p class="pdi-time"><small>${horas(soma(lista, (b) => b.h))}</small></p><span class="pdi-stop" aria-hidden="true"></span><p class="pdi-sub">${t(tx.endOfDay)}</p></li></ol>` : ''}
+      </section>
+      <aside>
+        <h2 class="pdi-h">${t(tx.thisWeek)}</h2>
+        <div class="pdi-strip">${[0, 1, 2, 3, 4, 5, 6]
+          .map((i) => {
+            const dia = mais(s, i);
+            return `<a href="#/pdi/semana"${dia === h ? ' aria-current="date"' : ''} aria-label="${esc(falado(dia))}"><small>${fmt(dia, { weekday: 'short' }).replace('.', '').slice(0, 3)}</small>${dt(dia).getUTCDate()}<span>${bs.filter((b) => b.dia === dia).map((b) => `<i class="${cls(b.area)}${b.ok ? ' is-ok' : ''}"></i>`).join('')}</span></a>`;
+          })
+          .join('')}</div>
+        ${resumoSemana(bs)}
+        <h2 class="pdi-h">${t(tx.exams)}</h2>
+        ${provas.length ? `<ul class="pdi-certs">${provas.map((c) => `<li><span class="pdi-row-t">${esc(c.nome)}<small>${comAno(c.data)}</small></span><span class="pdi-row-h">${emDias(c.data)}</span></li>`).join('')}</ul>` : `<p class="pdi-sub">${t(tx.noDates)}</p>`}
+      </aside>
+    </div>`,
+  };
 }
 
 function verSemana(d: Pdi) {
-  const h = hoje();
-  const deHoje = d.blocos.filter((b) => b.dia === h);
-  const pend = deHoje.filter((b) => !b.ok);
-  const prox = d.blocos.find((b) => !b.ok && b.dia > h);
+  const h = hoje(), atual = segunda(h);
   // sem nada marcado nesta semana, abre a do próximo estudo
-  const atual = segunda(h);
-  semana ||= prox && !d.blocos.some((b) => b.dia >= atual && b.dia <= mais(atual, 6)) ? segunda(prox.dia) : atual;
-  const mostra = pend.length ? pend : prox ? d.blocos.filter((b) => b.dia === prox.dia && !b.ok) : [];
-  const topo = pend.length
-    ? `<h3 class="pdi-h">${t(tx.today)}, ${esc(longa(h).toLowerCase())}</h3>`
-    : `${deHoje.length ? `<p class="pdi-ok">✓ ${t(tx.allDone)}</p>` : ''}<h3 class="pdi-h">${prox ? `${t(tx.nextUp)}: ${esc(longa(prox.dia).toLowerCase())}` : t(tx.noMore)}</h3>`;
-
-  const fim = mais(semana, 6);
-  const bs = d.blocos.filter((b) => b.dia >= semana && b.dia <= fim);
-  const dias = [...new Set(bs.map((b) => b.dia))];
-  const feito = bs.reduce((s, b) => s + b.real, 0), total = bs.reduce((s, b) => s + b.h, 0);
-  return `
-    <section class="pdi-today">${topo}<div class="pdi-now-grid">${mostra.map(cartaoBloco).join('')}</div></section>
-    <section class="pdi-week">
-      <div class="pdi-week-bar">
-        <h3 class="pdi-h">${curta(semana)} – ${curta(fim)}</h3>
+  const prox = d.blocos.find((b) => !b.ok && b.dia > h);
+  semana ||= prox && !daSemana(d, atual).length ? segunda(prox.dia) : atual;
+  const bs = daSemana(d, semana);
+  return {
+    titulo: `${curta(semana)} – ${curta(mais(semana, 6))}`,
+    corpo: `<div class="pdi-week-bar">
+        <div class="pdi-week-sum">${resumoSemana(bs)}</div>
         <div class="btn-row">
           <button type="button" class="pill" data-pdi-week="${mais(semana, -7)}" aria-label="${t(tx.prev)}">‹</button>
-          <button type="button" class="pill" data-pdi-week="${segunda(h)}">${t(tx.thisWeek)}</button>
+          <button type="button" class="pill" data-pdi-week="${atual}">${t(tx.thisWeek)}</button>
           <button type="button" class="pill" data-pdi-week="${mais(semana, 7)}" aria-label="${t(tx.next)}">›</button>
         </div>
       </div>
-      ${bs.length ? `<p class="pdi-sub">${nH(feito)} ${getLang() === 'pt' ? 'de' : 'of'} ${nH(total)} h</p>` : `<p class="pdi-sub">${t(tx.empty)}</p>`}
-      <ol class="pdi-days">${dias
-        .map(
-          (dia) => `<li class="${dia === h ? 'is-today' : ''}">
+      <ol class="pdi-days">${[0, 1, 2, 3, 4, 5, 6]
+        .map((i) => {
+          const dia = mais(semana, i), l = bs.filter((b) => b.dia === dia);
+          return `<li class="${dia === h ? 'is-today' : ''}">
             <p class="pdi-day">${fmt(dia, { weekday: 'short' }).replace('.', '')}<small>${curta(dia)}</small></p>
-            <ul>${bs
-              .filter((b) => b.dia === dia)
-              .map(
-                (b) => `<li class="pdi-row ${cls(b.area)}${b.ok ? ' is-ok' : ''}">
+            ${
+              l.length
+                ? `<ul>${l
+                    .map(
+                      (b) => `<li class="pdi-row ${cls(b.area)}${b.ok ? ' is-ok' : ''}">
                   <span class="pdi-mark" aria-hidden="true">${b.ok ? '✓' : ''}</span>
                   <span class="pdi-row-t">${esc(b.titulo)}${b.ok ? `<span class="sr-only"> (${t(tx.isDone)})</span>` : ''}</span>
                   <span class="pdi-row-h">${b.ok ? horas(b.real) : dia < h ? t(tx.missed) : `${esc(b.ini)} · ${horas(b.h)}`}</span>
                 </li>`,
-              )
-              .join('')}</ul>
-          </li>`,
-        )
-        .join('')}</ol>
-    </section>`;
+                    )
+                    .join('')}</ul>`
+                : `<p class="pdi-sub">${pt() ? 'Livre' : 'Free'}</p>`
+            }
+          </li>`;
+        })
+        .join('')}</ol>`,
+  };
 }
 
 function verArea(d: Pdi, id: string) {
@@ -153,7 +215,7 @@ function verArea(d: Pdi, id: string) {
       <div><dt>${t(tx.topics)}</dt><dd>${ts.filter((x) => x.ok).length}<small> / ${ts.length}</small></dd></div>
       ${alvo ? `<div class="wide"><dt>${t(tx.exam)}, ${curta(alvo.data).toLowerCase()}</dt><dd class="txt">${esc(alvo.nome)}</dd></div>` : ''}
     </dl>
-    <h3 class="pdi-h">${t(tx.themes)}</h3>
+    <h2 class="pdi-h">${t(tx.themes)}</h2>
     <ol class="pdi-themes">${ts
       .map((x) => {
         const n = x.topicos.filter((k) => k.ok).length;
@@ -168,7 +230,7 @@ function verArea(d: Pdi, id: string) {
       .join('')}</ol>
     ${
       cs.length
-        ? `<h3 class="pdi-h">${t(tx.certs)}</h3><ul class="pdi-certs">${cs
+        ? `<h2 class="pdi-h">${t(tx.certs)}</h2><ul class="pdi-certs">${cs
             .map((c) => `<li><span class="pdi-row-t">${esc(c.nome)}<small>${esc(c.emissor)}</small></span><span class="pdi-row-h">${comAno(c.data)}</span></li>`)
             .join('')}</ul>`
         : ''
@@ -198,18 +260,28 @@ function desenha(el: HTMLElement) {
   const d = dados;
   const aba = location.hash.split('/')[2] ?? '';
   const area = d?.areas.find((a) => a.id === aba);
-  const abas = d ? [['', t(tx.week)], ...d.areas.map((a) => [a.id, a.nome]), ['concluidos', t(tx.done)]] : [];
-  const atual = area ? area.id : aba === 'concluidos' ? aba : '';
-  const corpo = !d ? `<p role="status">${t(falhou ? tx.error : tx.loading)}</p>` : area ? verArea(d, area.id) : aba === 'concluidos' ? verConcluidos(d) : verSemana(d);
+  const atual = area ? area.id : aba === 'semana' || aba === 'concluidos' ? aba : '';
+  const abas = d ? [['', t(tx.today)], ['semana', t(tx.week)], ...d.areas.map((a) => [a.id, a.nome]), ['concluidos', t(tx.done)]] : [];
+  const { titulo, corpo } = !d
+    ? { titulo: falado(hoje()), corpo: `<p role="status">${t(falhou ? tx.error : tx.loading)}</p>` }
+    : area
+      ? { titulo: area.nome, corpo: verArea(d, area.id) }
+      : atual === 'concluidos'
+        ? { titulo: t(tx.done), corpo: verConcluidos(d) }
+        : atual === 'semana'
+          ? verSemana(d)
+          : verHoje(d);
   el.innerHTML = `<section class="section pdi" aria-labelledby="pdi-title"><div class="wrap">
+    <p class="kicker">${t(tx.kicker)}</p>
+    ${abas.length ? `<nav class="pdi-tabs" aria-label="PDI">${abas.map(([id, n]) => `<a href="#/pdi${id ? '/' + id : ''}"${id === atual ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>` : ''}
     <header class="pdi-head">
-      <div><p class="kicker">${t(tx.kicker)}</p><h1 id="pdi-title">${t(tx.title)}</h1></div>
+      <h1 id="pdi-title">${esc(titulo)}</h1>
       <a class="btn btn-ghost" href="${EDITOR}" target="_blank" rel="noopener noreferrer" title="${t(tx.editHint)}">${t(tx.edit)}</a>
     </header>
-    ${abas.length ? `<nav class="pdi-tabs" aria-label="PDI">${abas.map(([id, n]) => `<a href="#/pdi${id ? '/' + id : ''}"${id === atual ? ' aria-current="page"' : ''}>${esc(n)}</a>`).join('')}</nav>` : ''}
     <div class="pdi-body">${corpo}</div>
     ${d ? `<p class="pdi-foot">${t(tx.updated)} ${new Intl.DateTimeFormat(loc(), { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(d.atualizado))}. ${t(tx.onlyPt)}</p>` : ''}
   </div></section>`;
+  el.querySelector('.pdi-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 export async function renderPdi(el: HTMLElement) {

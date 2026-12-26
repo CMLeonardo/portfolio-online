@@ -38,7 +38,8 @@ Bilíngue (PT/EN), com modo noite, versão em página única e sem framework: Vi
 
 ## Aba PDI
 
-`#/pdi` mostra o meu plano de estudos: o que estudar hoje, a semana, o progresso por área e o que já concluí.
+`#/pdi` mostra o meu plano de estudos e abre no dia de hoje. As outras telas são a semana, o progresso por área e o
+que já concluí.
 A página é **só leitura**. O plano é editado no Claude e chega aqui como `public/pdi.json`.
 
 ```

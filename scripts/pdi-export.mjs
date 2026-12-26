@@ -28,6 +28,9 @@ const publica = (d) => AREAS_PUBLICAS.includes(d.area);
 const txt = (v) => (typeof v === 'string' ? v : '');
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const url = (v) => (/^https:\/\//.test(txt(v)) ? v : '');
+// links de estudo; os do claude.ai são privados e não abririam para ninguém
+const links = (l) =>
+  (l || []).filter((x) => url(x.url) && !/^https:\/\/([\w-]+\.)*claude\.ai\//.test(x.url)).map((x) => ({ nome: txt(x.nome), url: x.url }));
 const porId = (a, b) => (a.id < b.id ? -1 : 1);
 
 const areas = ler('areas')
@@ -46,6 +49,7 @@ const temas = ler('temas')
     fim: txt(t.fim),
     entrega: txt(t.entrega),
     link: t.ok ? url(t.link) : '',
+    links: links(t.links),
     ok: !!t.ok,
     okEm: txt(t.okEm),
     topicos: (t.topicos || []).map((x) => ({ t: txt(x.t), ok: !!x.ok })),
