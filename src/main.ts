@@ -43,9 +43,10 @@ const weakDevice = (navigator.hardwareConcurrency ?? 4) <= 2 && window.matchMedi
 /** Sem WebGL, com movimento reduzido ou em aparelho fraco, fica só a página única. */
 let canPlanet = hasWebGL() && !reduced.matches && !weakDevice;
 
-type Mode = 'planet' | 'list';
+type Mode = 'planet' | 'list' | 'pdi';
 function route(): { mode: Mode; section: SectionId | null } {
   const h = location.hash;
+  if (h === '#/pdi' || h.startsWith('#/pdi/')) return { mode: 'pdi', section: null };
   // âncoras antigas (#experience) e #/lista abrem a página única
   if (!canPlanet || h === '#/lista' || (h.length > 1 && !h.startsWith('#/'))) return { mode: 'list', section: null };
   const id = h.slice(2) as SectionId;
@@ -137,16 +138,16 @@ function showIntro() {
 function renderHeader() {
   const onPlanet = mode === 'planet';
   const switcher = canPlanet
-    ? `<a class="view-switch" href="${onPlanet ? '#/lista' : '#/'}">${onPlanet ? listIcon : globeIcon}<span>${t(onPlanet ? ui.viewList : ui.viewPlanet)}</span></a>`
+    ? `<a class="view-switch" href="${onPlanet ? '#/lista' : '#/'}" title="${t(onPlanet ? ui.viewList : ui.viewPlanet)}">${onPlanet ? listIcon : globeIcon}<span>${t(onPlanet ? ui.viewList : ui.viewPlanet)}</span></a>`
     : '';
   header.innerHTML = `
     <div class="wrap header-inner">
-      <a class="brand" href="${onPlanet ? '#/' : '#top'}">${worldLogo}<span>${getLang() === 'pt' ? `Mundo <em>do</em> ${esc(first)}` : `${esc(first)}<em>’s</em> World`}</span></a>
+      <a class="brand" href="${onPlanet || (mode === 'pdi' && canPlanet) ? '#/' : '#top'}">${worldLogo}<span>${getLang() === 'pt' ? `Mundo <em>do</em> ${esc(first)}` : `${esc(first)}<em>’s</em> World`}</span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="bars" aria-hidden="true"></span><span class="sr-only">${t(ui.menu)}</span>
       </button>
       <nav id="site-nav" class="site-nav" aria-label="${t(ui.menu)}">
-        ${renderNav(onPlanet)}
+        ${renderNav(onPlanet || (mode === 'pdi' && canPlanet), mode === 'pdi')}
         <div class="nav-tools">
         ${switcher}
         <button class="theme" type="button" aria-label="${t(isDark() ? ui.light : ui.dark)}" title="${t(isDark() ? ui.light : ui.dark)}">${isDark() ? sunIcon : moonIcon}</button>
@@ -186,7 +187,8 @@ function render() {
   document.body.classList.toggle('mode-list', !onPlanet);
   renderHeader();
   stage.hidden = !onPlanet;
-  hero.hidden = content.hidden = footer.hidden = onPlanet;
+  content.hidden = footer.hidden = onPlanet;
+  hero.hidden = mode !== 'list';
   if (onPlanet) {
     hero.innerHTML = content.innerHTML = '';
     heroCard.innerHTML = renderHeroCard();
@@ -196,12 +198,26 @@ function render() {
     if (openId) fillPanel(openId);
   } else {
     planet?.setPaused(true);
-    hero.innerHTML = `<div class="wrap hero-inner">${renderHero()}</div>`;
-    content.innerHTML = renderSections();
+    if (mode === 'pdi') {
+      hero.innerHTML = '';
+      showPdi();
+    } else {
+      hero.innerHTML = `<div class="wrap hero-inner">${renderHero()}</div>`;
+      content.innerHTML = renderSections();
+    }
     footer.innerHTML = `<div class="wrap"><p>${t(ui.footer)}</p><p>© ${new Date().getFullYear()} ${esc(profile.name)}</p></div>`;
   }
   observeReveals();
 }
+
+// ---------- aba PDI (código e dados carregados só quando ela abre) ----------
+const showPdi = () =>
+  import('./pdi/page').then(
+    (m) => {
+      if (mode === 'pdi') void m.renderPdi(content);
+    },
+    () => location.reload(), // versão antiga em cache depois de um deploy
+  );
 
 // ---------- planeta (carregado só quando preciso) ----------
 function ensurePlanet(): Promise<Planet> {
@@ -326,7 +342,14 @@ function applyRoute() {
     if (r.mode === 'list' && openId) hidePanel();
     mode = r.mode;
     render();
-    if (mode === 'list') window.scrollTo({ top: 0 });
+    if (mode !== 'planet') {
+      // vindo de outra aba por um link como #projects, vai direto para a seção
+      const alvo = mode === 'list' && location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+      if (alvo) alvo.scrollIntoView();
+      else window.scrollTo({ top: 0 });
+    }
+  } else if (mode === 'pdi') {
+    showPdi();
   }
   if (mode !== 'planet') return;
   ensurePlanet().then(() => {
