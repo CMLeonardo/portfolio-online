@@ -1,5 +1,5 @@
 {
-  "atualizado": "2026-12-26T01:20:11.593Z",
+  "atualizado": "2026-12-29T01:35:52.849Z",
   "areas": [
     {"id":"aws","nome":"AWS"},
     {"id":"ia","nome":"IA"}
@@ -43,8 +43,8 @@
     {"id":"i12","area":"ia","nome":"Engenharia de contexto","inicio":"","fim":"","entrega":"","link":"","links":[{"nome":"Effective context engineering for AI agents","url":"https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"}],"ok":true,"okEm":"","topicos":[]}
   ],
   "blocos": [
-    {"id":"b201","dia":"2026-12-28","ini":"18:30","h":2,"area":"ia","tema":"dv","titulo":"Devin Foundations e Cloud 101","itens":["Foundations: 8 aulas, cerca de 25 minutos","Cloud 101: DeepWiki, delegar uma tarefa e revisar o PR"],"ok":false,"real":0},
-    {"id":"b202","dia":"2026-12-30","ini":"18:30","h":2,"area":"ia","tema":"dv","titulo":"Cloud 102 e Cloud 103","itens":["Rules, Skills e Plugins","Dimensionar sessões e controlar custo"],"ok":false,"real":0},
+    {"id":"b201","dia":"2026-12-28","ini":"18:30","h":2,"area":"ia","tema":"dv","titulo":"Devin Foundations e Cloud 101","itens":["Foundations: 8 aulas, cerca de 25 minutos","Cloud 101: DeepWiki, delegar uma tarefa e revisar o PR"],"ok":true,"real":2},
+    {"id":"b202","dia":"2026-12-31","ini":"18:30","h":2,"area":"ia","tema":"dv","titulo":"Cloud 102 e Cloud 103","itens":["Rules, Skills e Plugins","Dimensionar sessões e controlar custo"],"ok":false,"real":0},
     {"id":"b203","dia":"2027-01-03","ini":"18:30","h":2,"area":"ia","tema":"dv","titulo":"Badge Devin Fundamentals","itens":["Prova de 20 questões em 30 minutos: precisa de 16 acertos","Colocar a badge no LinkedIn","Com o tempo que sobrar, ler o guia da Claude Developer"],"ok":false,"real":0},
     {"id":"b204","dia":"2027-01-04","ini":"18:30","h":2,"area":"ia","tema":"cd","titulo":"Curso da Claude API, parte 1","itens":["Messages API: mensagens, streaming e parâmetros","Diagnóstico: anotar o que a CCA-F já cobriu"],"ok":false,"real":0},
     {"id":"b501","dia":"2027-01-05","ini":"19:00","h":1.5,"area":"aws","tema":"a0","titulo":"Identity & Federation: aulas 8, 9, 13 e 14","itens":["20 min de vídeo: protocolos de federação, Roles Anywhere, políticas de tags e RCPs","Rever nos slides o que você já assistiu: aulas 4 a 7 e 10 a 12"],"ok":false,"real":0},
