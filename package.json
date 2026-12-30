@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "old:dev": "vite old_world",
+    "old:build": "vite build old_world"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

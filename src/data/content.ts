@@ -238,10 +238,10 @@ export const projects: Project[] = [
   {
     name: 'Mundo do Cesar',
     description: {
-      pt: 'Este portfólio! Depois da abertura com texto subindo, um planeta em 3D gira sozinho e pode ser arrastado. Cada lugar é algo de que eu gosto e abre uma seção: a montanha da carreira, o castelo dos projetos, o ginásio da formação, o salão dos sabres das certificações, o notebook das curiosidades e o café do contato. Bilíngue, com modo noite, versão em página única e sem framework.',
-      en: 'This portfolio! After the opening crawl, a 3D planet spins on its own and can be dragged. Each place is something I love and opens a section: the career mountain, the projects castle, the education gym, the certifications saber hall, the fun-facts laptop and the contact café. Bilingual, with dark mode, a one-page version and no framework.',
+      pt: 'Este portfólio! Um planeta em 3D em que o relevo é o currículo: um cume por cargo, um afluente por projeto, um degrau por curso e uma cratera por certificação. O terreno é gerado em shaders a partir do conteúdo do site. Bilíngue, com lado noturno, versão em página única e sem framework.',
+      en: 'This portfolio! A 3D planet whose terrain is the résumé: one peak per role, one side canyon per project, one step per degree and one crater per certification. The terrain is generated in shaders from the site content. Bilingual, with a night side, a one-page version and no framework.',
     },
-    tech: ['TypeScript', 'Three.js', 'Vite', 'SVG', 'CSS', 'Vercel'],
+    tech: ['TypeScript', 'Three.js', 'GLSL', 'Vite', 'CSS', 'Vercel'],
     repo: 'https://github.com/CMLeonardo/portfolio-online',
   },
 ];

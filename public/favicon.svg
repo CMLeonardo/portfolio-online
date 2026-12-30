@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke-linejoin="round" stroke-linecap="round">
-  <g transform="rotate(-20 24 24)"><path d="M3 24 a21 6 0 0 1 42 0" stroke="#4A2E1F" stroke-width="7"/><path d="M3 24 a21 6 0 0 1 42 0" stroke="#9E3B4B" stroke-width="3"/></g>
-  <circle cx="24" cy="24" r="14" fill="#E9C48A" stroke="#4A2E1F" stroke-width="3"/>
-  <path d="M14 18 q5 -2 10 0 q5 2 10 -1 M13 29 q6 -2 11 0 q5 2 10 -1" stroke="#C98B5B" stroke-width="2.5"/>
-  <g transform="rotate(-20 24 24)"><path d="M3 24 a21 6 0 0 0 42 0" stroke="#4A2E1F" stroke-width="7"/><path d="M3 24 a21 6 0 0 0 42 0" stroke="#9E3B4B" stroke-width="3"/></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><linearGradient id="g" x1="0" y1=".3" x2="1" y2=".7"><stop offset="0" stop-color="#f0d9b8"/><stop offset=".45" stop-color="#c47a45"/><stop offset=".72" stop-color="#3a1a10"/><stop offset="1" stop-color="#0b0d0e"/></linearGradient></defs><circle cx="24" cy="24" r="22" fill="url(#g)"/></svg>

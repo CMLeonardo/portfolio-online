@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import { certifications, education, experience, projects } from '../data/content';
 import { SECTION_ORDER, type SectionId } from '../ui/sections';
-import { C, buildLocation, outlineMat, part, screenMat, ship, toonGradient, windowMat } from './buildings';
+import { AF, ALBEDO, AV, BAKE, FRAG, VERT } from './shaders';
 
 const R = 2;
 const FOV = 35;
 const DESKTOP = 860;
 
-/** Onde cada lugar fica no planeta (latitude/longitude em graus). */
+/** Onde cada formação fica no planeta (latitude/longitude em graus). */
 const SITES: Record<SectionId, [number, number]> = {
   experience: [18, 0],
   projects: [-12, 60],
@@ -16,298 +17,218 @@ const SITES: Record<SectionId, [number, number]> = {
   contact: [-8, 300],
 };
 
+const DAY = new THREE.Vector3(-0.8, 0.34, 0.42).normalize();
+const NIGHT = new THREE.Vector3(0.72, 0.3, -0.62).normalize();
+
 const rad = THREE.MathUtils.degToRad;
 const dirOf = ([lat, lon]: [number, number]) =>
   new THREE.Vector3(Math.cos(rad(lat)) * Math.sin(rad(lon)), Math.sin(rad(lat)), Math.cos(rad(lat)) * Math.cos(rad(lon)));
-
 const qX = (a: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a);
 const qY = (a: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-/** Ruído suave e barato para as dunas. */
-const wave = (v: THREE.Vector3, f: number) =>
-  Math.sin(v.x * f * 1.7 + Math.sin(v.y * f * 2.3 + v.z * f * 1.1) * 1.3) *
-  Math.cos(v.y * f * 1.9 - v.z * f * 2.1 + Math.sin(v.x * f * 1.3));
+const nextFrame = () => new Promise<void>((ok) => setTimeout(ok, 0));
 
 export interface LabelText {
   title: string;
   place: string;
-  icon: string;
 }
 
 export interface PlanetOptions {
   canvas: HTMLCanvasElement;
   labels: HTMLElement;
   dark: boolean;
+  /** Faixa vertical livre para o planeta no celular, em pixels. */
+  freeArea(): { top: number; bottom: number };
   onSelect(id: SectionId): void;
   onBackground(): void;
   onInteract(): void;
 }
 
-export function webglAvailable() {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
-export function createPlanet(o: PlanetOptions) {
+export async function createPlanet(o: PlanetOptions) {
   const { canvas } = o;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setClearColor(0x000000, 0);
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
-
-  // ---------- luzes: dois sóis ----------
-  const hemi = new THREE.HemisphereLight(0xfff1dc, 0x8b5a3c, 1.4);
-  const sun1 = new THREE.DirectionalLight(0xfff0d0, 2.4);
-  sun1.position.set(-5, 4, 6);
-  const sun2 = new THREE.DirectionalLight(0xffa860, 1.1);
-  sun2.position.set(6, 1.5, 3);
-  scene.add(hemi, sun1, sun2);
-
-  // ---------- céu ----------
-  const starGeo = new THREE.BufferGeometry();
-  const starPos: number[] = [];
-  for (let i = 0; i < 700; i++) {
-    const v = new THREE.Vector3().randomDirection().multiplyScalar(60 + Math.random() * 30);
-    if (v.z > 20) v.z = -v.z; // estrelas atrás do planeta
-    starPos.push(v.x, v.y, v.z);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const gl = renderer.getContext();
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) {
+    renderer.dispose();
+    throw new Error('sem suporte a textura de relevo');
   }
-  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-  const starMat = new THREE.PointsMaterial({ color: 0xfff6dc, size: 2, sizeAttenuation: false, transparent: true });
-  scene.add(new THREE.Points(starGeo, starMat));
+  let ratio = Math.min(window.devicePixelRatio, 1.75);
+  renderer.setPixelRatio(ratio);
+  renderer.setClearColor(0x030405);
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // os shaders já entregam a cor final
+  let shaderError = '';
+  renderer.debug.onShaderError = (g, _p, vs, fs) => {
+    shaderError = `${g.getShaderInfoLog(vs) ?? ''}${g.getShaderInfoLog(fs) ?? ''}` || 'erro de shader';
+  };
 
-  const sunTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d')!;
-    const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grd.addColorStop(0, 'rgba(255,253,240,1)');
-    grd.addColorStop(0.32, 'rgba(255,226,150,1)');
-    grd.addColorStop(0.42, 'rgba(255,190,110,0.55)');
-    grd.addColorStop(1, 'rgba(255,170,90,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
-  const sunMat = new THREE.SpriteMaterial({ map: sunTex, depthWrite: false, transparent: true });
-  const bigSun = new THREE.Sprite(sunMat);
-  bigSun.position.set(-9, 6, -18);
-  bigSun.scale.setScalar(5.5);
-  const smallSun = new THREE.Sprite(sunMat);
-  smallSun.position.set(-5.2, 7.6, -18);
-  smallSun.scale.setScalar(3.2);
-  scene.add(bigSun, smallSun);
+  const dirs = SECTION_ORDER.map((id) => dirOf(SITES[id]));
 
-  // ---------- planeta ----------
-  const planet = new THREE.Group();
-  scene.add(planet);
-  const siteDirs = Object.fromEntries(SECTION_ORDER.map((id) => [id, dirOf(SITES[id])])) as Record<SectionId, THREE.Vector3>;
-  const nearSite = (v: THREE.Vector3, ang: number) =>
-    SECTION_ORDER.some((id) => v.angleTo(siteDirs[id]) < ang);
-
-  const geo = new THREE.IcosahedronGeometry(R, 9);
-  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).normalize();
-    let h = 0.06 * wave(v, 2.1) + 0.018 * wave(v, 5.2);
-    // terreno plano em volta de cada lugar
-    let flat = 1;
-    for (const id of SECTION_ORDER) {
-      const a = v.angleTo(siteDirs[id]);
-      flat = Math.min(flat, THREE.MathUtils.smoothstep(a, 0.12, 0.3));
-    }
-    h = h * flat + 0.01 * (1 - flat);
-    pos.setXYZ(i, v.x * (R + h), v.y * (R + h), v.z * (R + h));
-  }
-  // cor por face (visual low-poly)
-  const colors = new Float32Array(pos.count * 3);
-  const sandDark = new THREE.Color(0xe7b277);
-  const sand = new THREE.Color(0xf0c993);
-  const sandLight = new THREE.Color(0xf7deb3);
-  const rock = new THREE.Color(0xd09468);
-  const tmp = new THREE.Color();
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i += 3) {
-    a.fromBufferAttribute(pos, i);
-    b.fromBufferAttribute(pos, i + 1);
-    c.fromBufferAttribute(pos, i + 2);
-    const mid = a.add(b).add(c).divideScalar(3);
-    const h = mid.length() - R;
-    mid.normalize();
-    if (h > 0.05 && wave(mid, 3.3) > 0.55 && !nearSite(mid, 0.3)) tmp.copy(rock);
-    else if (h > 0.04) tmp.copy(sandLight);
-    else if (h < -0.04) tmp.copy(sandDark);
-    else tmp.copy(sand);
-    for (let k = 0; k < 3; k++) tmp.toArray(colors, (i + k) * 3);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  const ground = new THREE.Mesh(
-    geo,
-    new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonGradient() }),
-  );
-  planet.add(ground);
-
-  // brilho da atmosfera nas bordas
-  const atmoMat = new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Color(0xffe2c4) }, k: { value: 0.55 } },
-    vertexShader: `varying vec3 vN; varying vec3 vV;
-      void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform vec3 c; uniform float k; varying vec3 vN; varying vec3 vV;
-      void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 4.0); gl_FragColor = vec4(c, f*k); }`,
-    transparent: true,
-    depthWrite: false,
-  });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(R * 1.07, 48, 32), atmoMat));
-
-  // pedras e mesas espalhadas
-  const rnd = (() => {
-    let s = 7;
-    return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  })();
-  const up = new THREE.Vector3(0, 1, 0);
-  for (let i = 0, placed = 0; i < 200 && placed < 18; i++) {
-    const d = new THREE.Vector3(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize();
-    if (nearSite(d, 0.38)) continue;
-    placed++;
-    const big = rnd() > 0.55;
-    const r = big ? 0.1 + rnd() * 0.08 : 0.04 + rnd() * 0.03;
-    const hgt = big ? 0.1 + rnd() * 0.1 : 0.04;
-    const m = big
-      ? part(new THREE.CylinderGeometry(r * 0.8, r, hgt, 7), C.woodLight, [0, hgt / 2, 0], 0.012)
-      : part(new THREE.DodecahedronGeometry(r), C.wood, [0, r * 0.4, 0], 0.01);
-    const holder = new THREE.Group();
-    holder.add(m);
-    holder.position.copy(d).multiplyScalar(R - 0.01);
-    holder.quaternion.setFromUnitVectors(up, d);
-    holder.rotateY(rnd() * 6);
-    planet.add(holder);
-  }
-
-  // lugares (seções)
-  const pickables: THREE.Object3D[] = [ground];
-  const spinners: THREE.Object3D[] = [];
-  const steams: THREE.Object3D[] = [];
-  const flags: THREE.Object3D[] = [];
-  const bobs: { o: THREE.Object3D; y: number }[] = [];
-  const pulses: THREE.Object3D[] = [];
-  for (const id of SECTION_ORDER) {
-    const g = buildLocation(id);
-    const d = siteDirs[id];
-    g.position.copy(d).multiplyScalar(R + 0.005);
-    // frente do lugar (+z) virada para o "sul", de onde a câmera olha ao dar zoom
-    const [lat, lon] = SITES[id];
-    const south = new THREE.Vector3(
-      Math.sin(rad(lat)) * Math.sin(rad(lon)),
-      -Math.cos(rad(lat)),
-      Math.sin(rad(lat)) * Math.cos(rad(lon)),
-    );
-    const side = new THREE.Vector3().crossVectors(d, south);
-    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, d, south));
-    g.scale.setScalar(1.6);
-    planet.add(g);
-    g.traverse((x) => {
-      if ((x as THREE.Mesh).isMesh && (x as THREE.Mesh).material !== outlineMat) pickables.push(x);
-      if (x.name === 'spin') spinners.push(x);
-      if (x.name === 'steam') steams.push(x);
-      if (x.name === 'flag') flags.push(x);
-      if (x.name === 'bob') bobs.push({ o: x, y: x.position.y });
-      if (x.name === 'pulse') pulses.push(x);
+  // ---------- relevo e cores: calculados uma vez, uma face por vez para não travar a página ----------
+  const size = window.innerWidth <= DESKTOP ? 768 : 1024;
+  const cube = (type: THREE.TextureDataType) =>
+    new THREE.WebGLCubeRenderTarget(size, {
+      type,
+      format: THREE.RGBAFormat,
+      generateMipmaps: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
     });
+  const relief = cube(THREE.HalfFloatType);
+  const albedo = cube(THREE.UnsignedByteType);
+  const bakeCam = new THREE.Camera();
+  async function bake(target: THREE.WebGLCubeRenderTarget, fragmentShader: string, uniforms: Record<string, THREE.IUniform>) {
+    const material = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: 'in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader,
+      uniforms: { size: { value: size }, face: { value: 0 }, ...uniforms },
+      depthTest: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    quad.frustumCulled = false;
+    const s = new THREE.Scene();
+    s.add(quad);
+    for (let f = 0; f < 6; f++) {
+      material.uniforms.face.value = f;
+      renderer.setRenderTarget(target, f);
+      renderer.render(s, bakeCam);
+      renderer.setRenderTarget(null);
+      await nextFrame();
+    }
+    quad.geometry.dispose();
+    material.dispose();
   }
+  await bake(relief, BAKE, {
+    S: { value: dirs },
+    N: { value: [experience.length, projects.length, education.length, certifications.length] },
+  });
+  await bake(albedo, ALBEDO, { T: { value: relief.texture } });
 
-  // nave em órbita
-  const orbit = new THREE.Group();
-  orbit.rotation.set(0.5, 0, 0.35);
-  const orbiter = ship(1.4);
-  orbiter.position.set(0, 0, R * 1.42);
-  orbiter.rotation.y = Math.PI / 2;
-  orbit.add(orbiter);
-  scene.add(orbit);
+  // ---------- cena ----------
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
+  const u = {
+    T: { value: relief.texture },
+    A: { value: albedo.texture },
+    D: { value: 0.03 },
+    L: { value: new THREE.Vector3() },
+    C: { value: new THREE.Vector3() },
+    S: { value: dirs },
+    time: { value: 0 },
+    zoom: { value: 0 },
+  };
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(R, 512, 256),
+    new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: u }),
+  );
+  planet.frustumCulled = false;
+  scene.add(planet);
+
+  const sun = (o.dark ? NIGHT : DAY).clone();
+  scene.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(R * 1.15, 96, 64),
+      new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        vertexShader: AV,
+        fragmentShader: AF,
+        uniforms: { L: { value: sun }, C: { value: camera.position } },
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      }),
+    ),
+  );
+
+  // estrelas: muitas fracas, poucas fortes
+  {
+    let s = 11;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const p: number[] = [];
+    const c: number[] = [];
+    for (let i = 0; i < 2600; i++) {
+      const z = rnd() * 2 - 1;
+      const a = rnd() * Math.PI * 2;
+      const q = Math.sqrt(1 - z * z);
+      p.push(q * Math.cos(a) * 90, q * Math.sin(a) * 90, z * 90);
+      const b = 0.1 + 0.85 * Math.pow(rnd(), 7);
+      const w = rnd();
+      c.push(b * (0.85 + 0.15 * w), b * 0.93, b * (1 - 0.15 * w));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.5, sizeAttenuation: false, vertexColors: true })));
+  }
 
   // ---------- estado de câmera e rotação ----------
-  type View = { q: THREE.Quaternion; camY: number; camZ: number; offX: number; offY: number };
+  type View = { q: THREE.Quaternion; camY: number; camZ: number; offX: number; offY: number; zoom: number };
   let w = 1;
   let h = 1;
-  const idleTilt = 0.32;
-  const view: View = { q: qX(idleTilt).multiply(qY(-0.5)), camY: 0, camZ: 10, offX: 0, offY: 0 };
+  const idleTilt = 0.26;
+  const view: View = { q: qX(idleTilt).multiply(qY(-rad(28))), camY: 0, camZ: 10, offX: 0, offY: 0, zoom: 0 };
   let tween: { from: View; to: View; t0: number; dur: number } | null = null;
   let focused: SectionId | null = null;
   let lastInteract = -1e9;
-  let vel = { x: 0, y: 0 };
+  let vel = 0;
   let paused = false;
+  let dark = o.dark;
 
   const isDesktop = () => w > DESKTOP;
   const panelW = () => Math.min(560, w * 0.46);
   function idleView(q = view.q): View {
     const t = Math.tan(rad(FOV / 2));
-    const aspect = w / h;
-    const k = isDesktop() ? 1.5 : 1.45;
-    const camZ = Math.max((R * k) / t, (R * k) / (t * aspect));
-    return { q: q.clone(), camY: 0, camZ, offX: isDesktop() ? -w * 0.13 : 0, offY: isDesktop() ? 0 : h * 0.07 };
+    if (isDesktop()) {
+      const camZ = Math.max((R * 1.27) / t, (R * 1.9) / (t * (w / h)));
+      return { q: q.clone(), camY: 0, camZ, offX: -w * 0.17, offY: 0, zoom: 0 };
+    }
+    // no celular, o planeta cabe entre o cabeçalho e o texto de apresentação
+    const { top, bottom } = o.freeArea();
+    const px = Math.max(60, Math.min(w * 0.45, (bottom - top) * 0.47));
+    const camZ = Math.hypot(R, (R * h) / (2 * t * px));
+    return { q: q.clone(), camY: 0, camZ, offX: 0, offY: h / 2 - (top + bottom) / 2, zoom: 0 };
   }
-  /** Gira o planeta para o lugar ficar de frente, visto a ~35° do chão. */
-  function facingQ(id: SectionId, tilt: number) {
-    const [lat, lon] = SITES[id];
-    return qX(rad(lat) - tilt).multiply(qY(-rad(lon)));
-  }
-  /** Vista normal, com o lugar de frente e o polo norte inclinado para o visitante. */
   const idleFacing = (id: SectionId) => qX(idleTilt).multiply(qY(-rad(SITES[id][1])));
+  /** Chega perto da formação, com o horizonte ao fundo. */
   function focusView(id: SectionId): View {
-    const a = rad(55);
-    const near = isDesktop() ? 3.0 : 4.6;
+    const [lat, lon] = SITES[id];
+    const a = rad(38);
     return {
-      q: facingQ(id, a),
-      camY: R * Math.sin(a) + 0.18,
-      camZ: R * Math.cos(a) + near,
+      q: qX(rad(lat) - a).multiply(qY(-rad(lon))),
+      camY: R * Math.sin(a) + 0.02,
+      camZ: R * Math.cos(a) + (isDesktop() ? 2.35 : 4.4),
       offX: isDesktop() ? panelW() / 2 : 0,
-      offY: isDesktop() ? 0 : h * 0.33,
+      offY: isDesktop() ? 0 : h * 0.3,
+      zoom: 1,
     };
   }
-  function go(to: View, dur = 1000) {
+  function go(to: View, dur: number) {
     tween = { from: { ...view, q: view.q.clone() }, to, t0: performance.now(), dur };
   }
 
-  function applyCamera() {
-    camera.position.set(0, view.camY, view.camZ);
-    camera.rotation.set(0, 0, 0);
-    if (view.offX || view.offY) camera.setViewOffset(w, h, view.offX, view.offY, w, h);
-    else camera.clearViewOffset();
-    planet.quaternion.copy(view.q);
-  }
-
-  const labelEls = {} as Record<SectionId, HTMLButtonElement>;
-  const labelW = {} as Record<SectionId, number>;
-  const measureLabels = () => SECTION_ORDER.forEach((id) => (labelW[id] = labelEls[id].offsetWidth));
-
   function resize() {
     const r = canvas.parentElement!.getBoundingClientRect();
-    w = Math.max(1, r.width);
-    h = Math.max(1, r.height);
+    if (!r.width || !r.height) return; // palco escondido (página única ou PDI)
+    w = r.width;
+    h = r.height;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (labelEls.contact) measureLabels();
     const target = focused ? focusView(focused) : idleView();
     if (tween) tween.to = target;
     else Object.assign(view, target);
+    dirty = true;
   }
+  let dirty = true;
   const ro = new ResizeObserver(resize);
   ro.observe(canvas.parentElement!);
   resize();
 
   // ---------- rótulos HTML ----------
+  const labelEls = {} as Record<SectionId, HTMLButtonElement>;
+  const labelW = {} as Record<SectionId, number>;
   for (const id of SECTION_ORDER) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -316,7 +237,7 @@ export function createPlanet(o: PlanetOptions) {
     b.addEventListener('click', () => o.onSelect(id));
     // no teclado, o planeta gira para mostrar o lugar que recebeu foco
     b.addEventListener('focus', () => {
-      if (focused) return;
+      if (focused || !b.matches(':focus-visible')) return;
       lastInteract = performance.now();
       go({ ...idleView(), q: idleFacing(id) }, 700);
     });
@@ -324,55 +245,56 @@ export function createPlanet(o: PlanetOptions) {
     labelEls[id] = b;
   }
   function setLabels(t: Record<SectionId, LabelText>) {
-    for (const id of SECTION_ORDER)
-      labelEls[id].innerHTML = `<span class="loc-ico" aria-hidden="true">${t[id].icon}</span><span class="loc-txt"><small>${t[id].place}</small><strong>${t[id].title}</strong></span>`;
-    measureLabels();
+    for (const id of SECTION_ORDER) {
+      labelEls[id].innerHTML = `<strong>${t[id].title}</strong><span>${t[id].place}</span>`;
+      labelW[id] = 0;
+    }
+    resize(); // o texto de apresentação pode ter mudado de altura
   }
-
   const wp = new THREE.Vector3();
   const wn = new THREE.Vector3();
   const toCam = new THREE.Vector3();
   function placeLabels() {
-    for (const id of SECTION_ORDER) {
+    SECTION_ORDER.forEach((id, i) => {
       const el = labelEls[id];
-      wn.copy(siteDirs[id]).applyQuaternion(planet.quaternion);
-      wp.copy(wn).multiplyScalar(R + 0.78);
-      toCam.copy(camera.position).sub(wp).normalize();
-      const facing = wn.dot(toCam);
-      const p = wp.clone().project(camera);
-      // rótulo nunca sai da tela
-      const half = (labelW[id] || 120) / 2 + 8;
-      const x = THREE.MathUtils.clamp(((p.x + 1) / 2) * w, half, w - half);
-      const y = ((1 - p.y) / 2) * h;
-      const vis = focused ? 0 : THREE.MathUtils.smoothstep(facing, 0.05, 0.35);
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${(0.82 + vis * 0.18).toFixed(3)})`;
+      labelW[id] ||= el.offsetWidth;
+      wn.copy(dirs[i]).applyQuaternion(planet.quaternion);
+      wp.copy(wn).multiplyScalar(R + 0.03);
+      const facing = wn.dot(toCam.copy(camera.position).sub(wp).normalize());
+      wp.project(camera);
+      const x = ((wp.x + 1) / 2) * w;
+      const y = ((1 - wp.y) / 2) * h;
+      const vis = focused ? 0 : THREE.MathUtils.smoothstep(facing, 0.16, 0.4);
+      // perto da borda direita, a etiqueta abre para o outro lado da haste
+      const flip = x + labelW[id] + 8 > w;
+      el.classList.toggle('flip', flip);
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(${flip ? '-100%' : '0'}, calc(-1 * var(--stem)))`;
       el.style.opacity = vis.toFixed(3);
       el.classList.toggle('away', vis < 0.15);
-      el.style.zIndex = String(Math.round(facing * 100) + 100);
-    }
+    });
   }
 
   // ---------- arrastar, inércia e clique ----------
-  let drag: { x: number; y: number; sx: number; sy: number; moved: number; t: number } | null = null;
+  let drag: { x: number; y: number; sx: number; sy: number; moved: number } | null = null;
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
+  const ball = new THREE.Sphere(new THREE.Vector3(), R);
+  /** Formação sob o ponteiro, se houver. */
   function pick(cx: number, cy: number): SectionId | null {
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(pickables, false)[0];
-    return (hit?.object.userData.id as SectionId | undefined) ?? null;
-  }
-  function rotateBy(dx: number, dy: number) {
-    view.q.multiply(qY(dx));
-    view.q.premultiply(qX(dy));
+    if (!ray.ray.intersectSphere(ball, wp)) return null;
+    wp.normalize().applyQuaternion(planet.quaternion.clone().invert());
+    const i = dirs.findIndex((d) => d.angleTo(wp) < 0.3);
+    return i < 0 ? null : SECTION_ORDER[i];
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (focused) return;
     canvas.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0, t: performance.now() };
+    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0 };
     tween = null;
-    vel = { x: 0, y: 0 };
+    vel = 0;
     lastInteract = performance.now();
     canvas.classList.add('grabbing');
   });
@@ -381,14 +303,13 @@ export function createPlanet(o: PlanetOptions) {
       if (!focused && e.pointerType === 'mouse') canvas.classList.toggle('hovering', !!pick(e.clientX, e.clientY));
       return;
     }
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
+    const k = 2.4 / Math.min(w, h);
+    const dx = (e.clientX - drag.x) * k;
+    view.q.multiply(qY(dx)).premultiply(qX((e.clientY - drag.y) * k));
+    vel = dx;
     drag.x = e.clientX;
     drag.y = e.clientY;
     drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy));
-    const k = 3.2 / Math.min(w, h);
-    rotateBy(dx * k, dy * k);
-    vel = { x: dx * k, y: dy * k };
     lastInteract = performance.now();
     if (drag.moved > 6) o.onInteract();
   });
@@ -401,112 +322,118 @@ export function createPlanet(o: PlanetOptions) {
     if (!drag) return;
     const wasClick = drag.moved < 6 && e.type === 'pointerup';
     drag = null;
-    if (wasClick) {
-      vel = { x: 0, y: 0 };
-      const id = pick(e.clientX, e.clientY);
-      if (id) o.onSelect(id);
-    }
+    if (!wasClick) return;
+    vel = 0;
+    const id = pick(e.clientX, e.clientY);
+    if (id) o.onSelect(id);
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
 
-  // ---------- tema ----------
-  function setTheme(dark: boolean) {
-    hemi.color.set(dark ? 0x8090e0 : 0xfff1dc);
-    hemi.groundColor.set(dark ? 0x1a1430 : 0x8b5a3c);
-    hemi.intensity = dark ? 0.9 : 1.4;
-    sun1.color.set(dark ? 0xcfd8ff : 0xfff0d0);
-    sun1.intensity = dark ? 1.2 : 2.4;
-    sun2.intensity = dark ? 0.35 : 1.1;
-    windowMat.emissiveIntensity = dark ? 1.6 : 0.25;
-    screenMat.emissiveIntensity = dark ? 1.4 : 0.3;
-    atmoMat.uniforms.c.value.set(dark ? 0x6fa8ff : 0xffe2c4);
-    starMat.opacity = dark ? 1 : 0.35;
-    sunMat.opacity = dark ? 0.25 : 1;
-  }
-  setTheme(o.dark);
-
   // ---------- laço ----------
   let last = performance.now();
+  let lastDraw = 0;
   let raf = 0;
+  let slow = 0;
+  let samples = 0;
+  const inv = new THREE.Quaternion();
+  /** Se o aparelho não acompanha, baixa a resolução aos poucos. */
+  function adapt(ms: number) {
+    if (ms > 200) return; // aba acabou de voltar
+    slow += ms;
+    if (++samples < 45) return;
+    if (slow / samples > 21 && ratio > 0.7) {
+      ratio = Math.max(0.7, ratio * 0.82);
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(w, h, false);
+    }
+    slow = samples = 0;
+  }
+  function draw(now: number) {
+    camera.position.set(0, view.camY, view.camZ);
+    camera.setViewOffset(w, h, view.offX, view.offY, w, h);
+    camera.updateMatrixWorld();
+    planet.quaternion.copy(view.q);
+    inv.copy(view.q).invert();
+    u.L.value.copy(sun).applyQuaternion(inv);
+    u.C.value.copy(camera.position).applyQuaternion(inv);
+    u.time.value = now / 1000;
+    u.zoom.value = view.zoom;
+    renderer.render(scene, camera);
+    placeLabels();
+    lastDraw = now;
+    dirty = false;
+  }
   function frame(now: number) {
     raf = requestAnimationFrame(frame);
-    if (paused || document.hidden) {
-      last = now;
-      return;
-    }
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const ms = now - last;
     last = now;
+    if (paused || document.hidden) return;
+    const dt = Math.min(0.05, ms / 1000);
 
     if (tween) {
       const p = Math.min(1, (now - tween.t0) / tween.dur);
-      const e = easeInOut(p);
+      const e = easeInOut(Math.max(0, p));
       view.q.slerpQuaternions(tween.from.q, tween.to.q, e);
-      view.camY = THREE.MathUtils.lerp(tween.from.camY, tween.to.camY, e);
-      view.camZ = THREE.MathUtils.lerp(tween.from.camZ, tween.to.camZ, e);
-      view.offX = THREE.MathUtils.lerp(tween.from.offX, tween.to.offX, e);
-      view.offY = THREE.MathUtils.lerp(tween.from.offY, tween.to.offY, e);
+      for (const k of ['camY', 'camZ', 'offX', 'offY', 'zoom'] as const) view[k] = THREE.MathUtils.lerp(tween.from[k], tween.to[k], e);
       if (p >= 1) tween = null;
+      dirty = true;
     } else if (!focused && !drag) {
-      // inércia, depois volta a girar sozinho
-      if (Math.abs(vel.x) + Math.abs(vel.y) > 1e-4) {
-        rotateBy(vel.x, vel.y);
-        const f = Math.pow(0.92, dt * 60);
-        vel.x *= f;
-        vel.y *= f;
-      } else if (now - lastInteract > 4000) {
-        view.q.multiply(qY(dt * 0.12));
-      }
+      if (Math.abs(vel) > 1e-4) {
+        view.q.multiply(qY(vel));
+        vel *= Math.pow(0.93, dt * 60);
+      } else if (now - lastInteract > 4000) view.q.multiply(qY(dt * 0.035));
     }
-
-    for (const s of spinners) s.rotation.y += dt * 1.2;
-    steams.forEach((s, i) => {
-      const t = (now / 1400 + i * 0.5) % 1;
-      s.position.y = 0.24 + t * 0.12;
-      s.scale.setScalar(1 - t * 0.5);
-    });
-    flags.forEach((f, i) => (f.rotation.y = Math.sin(now / 380 + i) * 0.35));
-    bobs.forEach(({ o, y }, i) => (o.position.y = y + Math.sin(now / 700 + i) * 0.015));
-    pulses.forEach((p, i) => {
-      const k = 1 + Math.sin(now / 90 + i * 2) * 0.05 + Math.sin(now / 37 + i) * 0.03;
-      p.scale.set(k, 1, k);
-    });
-    orbit.rotation.y += dt * 0.22;
-
-    applyCamera();
-    renderer.render(scene, camera);
-    placeLabels();
+    const goal = dark ? NIGHT : DAY;
+    if (sun.distanceToSquared(goal) > 1e-6) {
+      sun.lerp(goal, 1 - Math.exp(-dt * 1.6)).normalize();
+      dirty = true;
+    }
+    // com o painel aberto só as nuvens andam: poucos quadros bastam
+    if (focused && !dirty && now - lastDraw < 120) return;
+    draw(now);
+    if (!focused) adapt(ms);
+  }
+  draw(performance.now());
+  if (shaderError) {
+    ro.disconnect();
+    renderer.dispose();
+    o.labels.innerHTML = '';
+    throw new Error(shaderError);
   }
   raf = requestAnimationFrame(frame);
 
   return {
-    focus(id: SectionId, instant = false) {
+    focus(id: SectionId) {
       focused = id;
-      vel = { x: 0, y: 0 };
+      vel = 0;
+      drag = null;
       canvas.classList.remove('hovering');
-      if (instant) {
-        tween = null;
-        Object.assign(view, focusView(id));
-      } else go(focusView(id), 1000);
+      go(focusView(id), 1500);
     },
     unfocus() {
       if (!focused) return;
       const id = focused;
       focused = null;
       lastInteract = performance.now();
-      go({ ...idleView(), q: idleFacing(id) }, 900);
+      go({ ...idleView(), q: idleFacing(id) }, 1300);
     },
-    setTheme,
+    setTheme(d: boolean) {
+      dark = d;
+    },
     setLabels,
     setPaused(p: boolean) {
       paused = p;
+      dirty = true;
     },
     dispose() {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      relief.dispose();
+      albedo.dispose();
       renderer.dispose();
     },
   };
 }
 
-export type Planet = ReturnType<typeof createPlanet>;
+export type Planet = Awaited<ReturnType<typeof createPlanet>>;
