@@ -169,7 +169,8 @@ export async function createPlanet(o: PlanetOptions) {
   let h = 1;
   const idleTilt = 0.26;
   const view: View = { q: qX(idleTilt).multiply(qY(-rad(28))), camY: 0, camZ: 10, offX: 0, offY: 0, zoom: 0 };
-  let tween: { from: View; to: View; t0: number; dur: number } | null = null;
+  /** `free`: a pessoa pegou o planeta no meio da animação; a câmera termina o trajeto e o giro fica com ela. */
+  let tween: { from: View; to: View; t0: number; dur: number; free?: boolean } | null = null;
   let focused: SectionId | null = null;
   let lastInteract = -1e9;
   let vel = 0;
@@ -293,7 +294,7 @@ export async function createPlanet(o: PlanetOptions) {
     if (focused) return;
     canvas.setPointerCapture(e.pointerId);
     drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0 };
-    tween = null;
+    if (tween) tween.free = true;
     vel = 0;
     lastInteract = performance.now();
     canvas.classList.add('grabbing');
@@ -374,11 +375,12 @@ export async function createPlanet(o: PlanetOptions) {
     if (tween) {
       const p = Math.min(1, (now - tween.t0) / tween.dur);
       const e = easeInOut(Math.max(0, p));
-      view.q.slerpQuaternions(tween.from.q, tween.to.q, e);
+      if (!tween.free) view.q.slerpQuaternions(tween.from.q, tween.to.q, e);
       for (const k of ['camY', 'camZ', 'offX', 'offY', 'zoom'] as const) view[k] = THREE.MathUtils.lerp(tween.from[k], tween.to[k], e);
       if (p >= 1) tween = null;
       dirty = true;
-    } else if (!focused && !drag) {
+    }
+    if ((!tween || tween.free) && !focused && !drag) {
       if (Math.abs(vel) > 1e-4) {
         view.q.multiply(qY(vel));
         vel *= Math.pow(0.93, dt * 60);
