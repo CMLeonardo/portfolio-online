@@ -2,6 +2,7 @@
  * Aba PDI: mostra o plano de estudos, sem edição.
  * Os dados vêm de /pdi.json, gerado por scripts/pdi-export.mjs. O PDI é editado no Claude.
  */
+import './pdi.css';
 import { getLang, t } from '../i18n';
 import type { L } from '../data/content';
 import { esc } from '../ui/sections';

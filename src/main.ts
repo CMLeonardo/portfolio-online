@@ -1,13 +1,11 @@
 import './style.css';
 import { profile } from './data/content';
-import { getLang, onLang, setLang, t, ui } from './i18n';
-import { sectionIcons, worldLogo } from './illustrations';
+import { geo, getLang, onLang, setLang, t, ui } from './i18n';
 import type { Planet } from './planet/planet';
 import {
   SECTION_ORDER,
   esc,
   renderHero,
-  renderHeroCard,
   renderNav,
   renderSection,
   renderSections,
@@ -34,7 +32,7 @@ const first = profile.name.split(' ')[0];
 function hasWebGL() {
   try {
     const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    return !!c.getContext('webgl2');
   } catch {
     return false;
   }
@@ -60,7 +58,7 @@ let openId: SectionId | null = null;
 let pushedPanel = false;
 let opener: HTMLElement | null = null;
 
-// ---------- modo noite ("lado sombrio") ----------
+// ---------- modo noite: no planeta, o lado escuro; nas páginas, tema escuro ----------
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 function setTheme(dark: boolean) {
   if (dark) document.documentElement.dataset.theme = 'dark';
@@ -68,24 +66,15 @@ function setTheme(dark: boolean) {
   try {
     localStorage.setItem('cafe-theme', dark ? 'dark' : 'light');
   } catch {}
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141A33' : '#FBF3E4');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B0D0E' : '#F3F4F2');
   planet?.setTheme(dark);
 }
-const moonIcon =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
-const sunIcon =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-const globeIcon =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c3 3.2 3 13.8 0 17M12 3.5c-3 3.2-3 13.8 0 17" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-const listIcon =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg>';
-
 // ---------- abertura com texto subindo (primeira visita) ----------
 function showIntro() {
   const el = document.getElementById('intro')!;
   let seen = false;
   try {
-    seen = localStorage.getItem('cafe-intro') === '1';
+    seen = localStorage.getItem('mundo-intro') === '1';
   } catch {}
   if (seen || reduced.matches) return;
   // monta a abertura no idioma atual (refeita ao trocar de idioma, recomeçando o texto)
@@ -103,8 +92,8 @@ function showIntro() {
       </div>
     </div>
     <div class="intro-actions">
-      <button type="button" class="btn btn-primary" data-intro-close>${t(ui.enterCafe)}</button>
-      <button type="button" class="btn btn-ghost" data-intro-lang lang="${lang === 'pt' ? 'en' : 'pt-BR'}" aria-label="${t(ui.langSwitch)}">${lang === 'pt' ? 'English' : 'Português'}</button>
+      <button type="button" class="btn btn-light" data-intro-close>${t(ui.enterCafe)}</button>
+      <button type="button" class="btn btn-light" data-intro-lang lang="${lang === 'pt' ? 'en' : 'pt-BR'}" aria-label="${t(ui.langSwitch)}">${lang === 'pt' ? 'English' : 'Português'}</button>
     </div>`;
     el.querySelector('[data-intro-close]')!.addEventListener('click', close);
     el.querySelector('[data-intro-lang]')!.addEventListener('click', () => {
@@ -118,7 +107,7 @@ function showIntro() {
   document.body.classList.add('intro-open');
   const close = () => {
     try {
-      localStorage.setItem('cafe-intro', '1');
+      localStorage.setItem('mundo-intro', '1');
     } catch {}
     el.classList.add('leaving');
     document.body.classList.remove('intro-open');
@@ -138,20 +127,21 @@ function showIntro() {
 function renderHeader() {
   const onPlanet = mode === 'planet';
   const switcher = canPlanet
-    ? `<a class="view-switch" href="${onPlanet ? '#/lista' : '#/'}" title="${t(onPlanet ? ui.viewList : ui.viewPlanet)}">${onPlanet ? listIcon : globeIcon}<span>${t(onPlanet ? ui.viewList : ui.viewPlanet)}</span></a>`
+    ? `<a class="view-switch" href="${onPlanet ? '#/lista' : '#/'}">${t(onPlanet ? ui.viewList : ui.viewPlanet)}</a>`
     : '';
+  const themeText = t(onPlanet ? (isDark() ? ui.light : ui.dark) : isDark() ? ui.lightPage : ui.darkPage);
   header.innerHTML = `
     <div class="wrap header-inner">
-      <a class="brand" href="${onPlanet || (mode === 'pdi' && canPlanet) ? '#/' : '#top'}">${worldLogo}<span>${getLang() === 'pt' ? `Mundo <em>do</em> ${esc(first)}` : `${esc(first)}<em>’s</em> World`}</span></a>
+      <a class="brand" href="${onPlanet || (mode === 'pdi' && canPlanet) ? '#/' : '#top'}">${getLang() === 'pt' ? `Mundo do ${esc(first)}` : `${esc(first)}’s World`}</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-        <span class="bars" aria-hidden="true"></span><span class="sr-only">${t(ui.menu)}</span>
+        ${t(ui.menu)}
       </button>
       <nav id="site-nav" class="site-nav" aria-label="${t(ui.menu)}">
         ${renderNav(onPlanet || (mode === 'pdi' && canPlanet), mode === 'pdi')}
         <div class="nav-tools">
         ${switcher}
-        <button class="theme" type="button" aria-label="${t(isDark() ? ui.light : ui.dark)}" title="${t(isDark() ? ui.light : ui.dark)}">${isDark() ? sunIcon : moonIcon}</button>
-        <button class="lang" type="button" aria-label="${t(ui.langSwitch)}">${getLang() === 'pt' ? 'EN' : 'PT'}</button>
+        <button class="theme" type="button">${themeText}</button>
+        <button class="lang tag" type="button" aria-label="${t(ui.langSwitch)}">${getLang() === 'pt' ? 'EN' : 'PT'}</button>
         </div>
       </nav>
     </div>`;
@@ -176,8 +166,8 @@ function renderHeader() {
 
 const labelTexts = () =>
   Object.fromEntries(
-    SECTION_ORDER.map((id) => [id, { title: esc(t(ui.sections[id])), place: esc(t(ui.places[id])), icon: sectionIcons[id] }]),
-  ) as Record<SectionId, { title: string; place: string; icon: string }>;
+    SECTION_ORDER.map((id) => [id, { title: esc(t(ui.sections[id])), place: esc(t(geo[id].place)) }]),
+  ) as Record<SectionId, { title: string; place: string }>;
 
 function render() {
   document.documentElement.lang = getLang() === 'pt' ? 'pt-BR' : 'en';
@@ -191,7 +181,7 @@ function render() {
   hero.hidden = mode !== 'list';
   if (onPlanet) {
     hero.innerHTML = content.innerHTML = '';
-    heroCard.innerHTML = renderHeroCard();
+    heroCard.innerHTML = renderHero();
     hint.textContent = t(ui.hint);
     planet?.setLabels(labelTexts());
     planet?.setPaused(false);
@@ -202,12 +192,11 @@ function render() {
       hero.innerHTML = '';
       showPdi();
     } else {
-      hero.innerHTML = `<div class="wrap hero-inner">${renderHero()}</div>`;
+      hero.innerHTML = `<img class="hero-img" src="/planeta.webp" width="1600" height="1600" alt="" /><div class="wrap">${renderHero()}</div>`;
       content.innerHTML = renderSections();
     }
     footer.innerHTML = `<div class="wrap"><p>${t(ui.footer)}</p><p>© ${new Date().getFullYear()} ${esc(profile.name)}</p></div>`;
   }
-  observeReveals();
 }
 
 // ---------- aba PDI (código e dados carregados só quando ela abre) ----------
@@ -222,11 +211,12 @@ const showPdi = () =>
 // ---------- planeta (carregado só quando preciso) ----------
 function ensurePlanet(): Promise<Planet> {
   if (planet) return Promise.resolve(planet);
-  planetLoading ??= import('./planet/planet').then((m) => {
-    planet = m.createPlanet({
+  planetLoading ??= import('./planet/planet').then(async (m) => {
+    planet = await m.createPlanet({
       canvas: $('#planet') as unknown as HTMLCanvasElement,
       labels: $('#labels'),
       dark: isDark(),
+      freeArea: () => ({ top: header.offsetHeight, bottom: heroCard.offsetTop }),
       onSelect: (id) => {
         opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         pushedPanel = true;
@@ -235,6 +225,7 @@ function ensurePlanet(): Promise<Planet> {
       onBackground: () => closePanel(),
       onInteract: () => document.body.classList.add('interacted'),
     });
+    planet.setTheme(isDark());
     planet.setLabels(labelTexts());
     planet.setPaused(mode !== 'planet');
     document.body.classList.add('planet-ready');
@@ -256,13 +247,11 @@ function fillPanel(id: SectionId) {
   const next = SECTION_ORDER[(i + 1) % SECTION_ORDER.length];
   panel.setAttribute('aria-labelledby', `${id}-title`);
   panelBar.innerHTML = `
-    <button type="button" class="pill" data-go="${prev}" aria-label="${t(ui.prev)}: ${esc(t(ui.sections[prev]))}">‹ <span>${esc(t(ui.sections[prev]))}</span></button>
-    <p class="panel-place">${esc(t(ui.places[id]))}</p>
-    <button type="button" class="pill" data-go="${next}" aria-label="${t(ui.next)}: ${esc(t(ui.sections[next]))}"><span>${esc(t(ui.sections[next]))}</span> ›</button>
-    <button type="button" class="close" data-close aria-label="${t(ui.close)}">×</button>`;
+    <button type="button" class="link" data-go="${prev}" aria-label="${t(ui.prev)}: ${esc(t(ui.sections[prev]))}"><span aria-hidden="true">← </span>${esc(t(ui.sections[prev]))}</button>
+    <button type="button" class="link" data-go="${next}" aria-label="${t(ui.next)}: ${esc(t(ui.sections[next]))}">${esc(t(ui.sections[next]))}<span aria-hidden="true"> →</span></button>
+    <button type="button" class="link close" data-close>${t(ui.close)}</button>`;
   panelBody.innerHTML = renderSection(id);
   panelBody.scrollTop = 0;
-  observeReveals();
 }
 
 function openPanel(id: SectionId) {
@@ -391,35 +380,10 @@ document.addEventListener('click', async (e) => {
   }, 1800);
 });
 
-// ---------- revelar ao rolar ----------
-let io: IntersectionObserver | null = null;
-function observeReveals() {
-  const els = document.querySelectorAll<HTMLElement>('.reveal:not(.shown)');
-  if (reduced.matches || !('IntersectionObserver' in window)) {
-    els.forEach((el) => el.classList.add('shown'));
-    return;
-  }
-  io?.disconnect();
-  io = new IntersectionObserver(
-    (entries) =>
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        en.target.classList.add('shown');
-        io!.unobserve(en.target);
-      }),
-    { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-  );
-  els.forEach((el, i) => {
-    el.style.setProperty('--stagger', `${(i % 4) * 70}ms`);
-    io!.observe(el);
-  });
-}
-
 // sombra no cabeçalho ao rolar
 const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
 window.addEventListener('scroll', onScroll, { passive: true });
 
-document.documentElement.classList.add('js');
 onLang(render);
 applyRoute();
 onScroll();

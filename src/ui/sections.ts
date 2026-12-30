@@ -8,8 +8,7 @@ import {
   projects,
   type L,
 } from '../data/content';
-import { t, ui } from '../i18n';
-import { heroScene, linkIcons as I, sectionIcons } from '../illustrations';
+import { geo, t, ui } from '../i18n';
 
 export type SectionId = 'experience' | 'projects' | 'education' | 'certifications' | 'curiosities' | 'contact';
 export const SECTION_ORDER: SectionId[] = ['experience', 'projects', 'education', 'certifications', 'curiosities', 'contact'];
@@ -18,72 +17,52 @@ export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const tx = (v: string | L) => esc(typeof v === 'string' ? v : t(v));
-const ext = (href: string, label: string, cls = 'btn btn-ghost') =>
-  `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const ext = (href: string, label: string, about = '') =>
+  `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}${about ? `<span class="sr-only">: ${esc(about)}</span>` : ''}</a>`;
 
-/** Botões de contato (hero e balcão). */
-function contactButtons() {
-  const out = [
-    `<a class="btn btn-primary" href="mailto:${esc(contact.email)}">${I.mail}<span>E-mail</span></a>`,
-    `<button class="btn btn-ghost" type="button" data-copy="${esc(contact.email)}">${I.copy}<span>${t(ui.copy)}</span></button>`,
-  ];
-  if (contact.linkedin) out.push(ext(contact.linkedin, `${I.linkedin}<span>LinkedIn</span>`));
-  if (contact.github) out.push(ext(contact.github, `${I.github}<span>GitHub</span>`));
-  if (contact.whatsapp) out.push(ext(`https://wa.me/${contact.whatsapp}`, `<span>WhatsApp</span>`));
-  if (contact.cv) out.push(ext(contact.cv, `${I.doc}<span>${t(ui.downloadCv)}</span>`));
-  return `<div class="btn-row">${out.join('')}</div>`;
+/** Os três contatos da tela de entrada: fundo branco, texto preto. */
+function heroContacts() {
+  const out = [`<a href="mailto:${esc(contact.email)}">E-mail</a>`];
+  if (contact.linkedin) out.push(ext(contact.linkedin, 'LinkedIn'));
+  if (contact.github) out.push(ext(contact.github, 'GitHub'));
+  if (contact.cv) out.push(ext(contact.cv, t(ui.downloadCv)));
+  return `<div class="hero-contacts">${out.join('')}</div>`;
 }
 
 /** Menu: no planeta os links abrem o painel (#/id); na lista, rolam até a seção. O PDI tem página própria. */
 export function renderNav(planet = false, onPdi = false) {
   return (
     SECTION_ORDER.map((id) => `<a href="#${planet ? '/' : ''}${id}">${t(ui.sections[id])}</a>`).join('') +
-    `<a href="#/pdi"${onPdi ? ' aria-current="page"' : ''}>PDI</a>`
+    `<a class="tag" href="#/pdi"${onPdi ? ' aria-current="page"' : ''}>PDI</a>`
   );
 }
 
-/** Cartão de apresentação que fica sobre o planeta. */
-export function renderHeroCard() {
-  return `
-    <p class="kicker">${t(ui.welcome)}</p>
-    <h1>${esc(profile.name)}</h1>
-    <p class="role">${esc(t(profile.role))}</p>
-    <p class="location">${I.pin}<span>${esc(t(profile.location))}</span></p>
-    ${contactButtons()}`;
-}
-
+/** Apresentação: sobre o planeta e no topo da página única. */
 export function renderHero() {
   return `
-  <div class="hero-text reveal">
-    <p class="kicker">${t(ui.welcome)}</p>
     <h1>${esc(profile.name)}</h1>
     <p class="role">${esc(t(profile.role))}</p>
-    <p class="location">${I.pin}<span>${esc(t(profile.location))}</span></p>
     <p class="tagline">${esc(t(profile.tagline))}</p>
-    ${contactButtons()}
-  </div>
-  <div class="hero-art reveal">${heroScene}</div>`;
+    <p class="location">${esc(t(profile.location))}</p>
+    <p class="focus">${esc(t(ui.focus))}</p>
+    ${heroContacts()}`;
 }
 
-function head(id: SectionId) {
-  return `<header class="section-head reveal">
-    ${sectionIcons[id]}
-    <div>
-      <p class="kicker">${t(ui.kicker[id])}</p>
-      <h2 id="${id}-title">${t(ui.sections[id])}</h2>
-    </div>
+const head = (id: SectionId, caption: boolean) => `<header class="section-head">
+    <h2 id="${id}-title">${t(ui.sections[id])}</h2>
+    ${caption ? `<p class="geo">${esc(t(geo[id].caption))}</p>` : ''}
   </header>`;
-}
+
+const links = (l: string[]) => (l.length ? `<p class="links">${l.join('')}</p>` : '');
 
 function body(id: SectionId): string {
   switch (id) {
     case 'experience':
-      return `<ol class="timeline">${experience
+      return `<ol class="entries">${experience
         .map(
-          (j) => `<li class="card reveal">
-            <span class="dot" aria-hidden="true"></span>
-            <p class="meta">${tx(j.period)} · ${esc(j.company)}</p>
+          (j) => `<li class="entry">
             <h3>${esc(t(j.role))}</h3>
+            <p class="meta">${esc(j.company)}, ${tx(j.period)}</p>
             <p>${esc(t(j.description))}</p>
             ${j.highlights?.length ? `<ul class="bullets">${j.highlights.map((h) => `<li>${esc(t(h))}</li>`).join('')}</ul>` : ''}
           </li>`,
@@ -91,76 +70,69 @@ function body(id: SectionId): string {
         .join('')}</ol>`;
 
     case 'projects':
-      return `<div class="grid grid-2">${projects
+      return `<div class="entries">${projects
         .map(
-          (p) => `<article class="card menu-card reveal">
+          (p) => `<article class="entry">
             <h3>${esc(p.name)}</h3>
+            <p class="meta">${esc(p.tech.join(', '))}</p>
             <p>${esc(t(p.description))}</p>
-            <div class="tags">${p.tech.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>
-            ${
-              p.url || p.repo
-                ? `<div class="btn-row small">
-              ${p.url ? ext(p.url, `${I.globe}<span>${t(ui.visit)}</span>`) : ''}
-              ${p.repo ? ext(p.repo, `${I.github}<span>${t(ui.code)}</span>`) : ''}
-            </div>`
-                : ''
-            }
+            ${links([p.url ? ext(p.url, t(ui.visit), p.name) : '', p.repo ? ext(p.repo, t(ui.code), p.name) : ''].filter(Boolean))}
           </article>`,
         )
         .join('')}</div>`;
 
     case 'education':
-      return `<div class="grid grid-3">${education
+      return `<div class="entries">${education
         .map(
-          (e) => `<article class="card reveal">
-            <p class="meta">${tx(e.period)}</p>
+          (e) => `<article class="entry">
             <h3>${esc(t(e.course))}</h3>
-            <p class="org">${esc(e.institution)}</p>
+            <p class="meta">${esc(e.institution)}, ${tx(e.period)}</p>
             ${e.description ? `<p>${esc(t(e.description))}</p>` : ''}
           </article>`,
         )
         .join('')}</div>`;
 
     case 'certifications':
-      return `<div class="grid grid-badges">${certifications
+      return `<div class="entries">${certifications
         .map(
-          (c, i) => `<article class="card badge${i === 0 ? ' badge-wide' : ''} reveal">
-            <span class="medal" aria-hidden="true">${sectionIcons.certifications}</span>
-            <div>
-              <h3>${esc(c.name)}</h3>
-              <p class="meta">${esc(c.issuer)} · ${tx(c.year)}</p>
-              ${c.skills ? `<div class="tags">${c.skills.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : ''}
-              ${c.url ? ext(c.url, `<span>${t(ui.credential)}</span>`, 'text-link') : ''}
-            </div>
+          (c) => `<article class="entry">
+            <h3>${esc(c.name)}</h3>
+            <p class="meta">${esc(c.issuer)}, ${tx(c.year)}</p>
+            ${c.skills ? `<p class="skills">${esc(c.skills.join(', '))}</p>` : ''}
+            ${links(c.url ? [ext(c.url, t(ui.credential), c.name)] : [])}
           </article>`,
         )
         .join('')}</div>`;
 
     case 'curiosities':
-      return `<ul class="grid grid-3 facts">${curiosities
-        .map(
-          (c) => `<li class="card fact reveal"><span class="emoji" aria-hidden="true">${c.icon}</span><p>${esc(t(c.text))}</p></li>`,
-        )
-        .join('')}</ul>`;
+      return `<ul class="entries">${curiosities.map((c) => `<li class="entry"><p>${esc(t(c.text))}</p></li>`).join('')}</ul>`;
 
     case 'contact':
-      return `<div class="counter reveal">
-        <p class="counter-line">“${esc(t(ui.contactLine))}”</p>
-        <p class="counter-mail"><a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>
-        ${contactButtons()}
-      </div>`;
+      return `<div class="entries"><div class="entry">
+        <p class="contact-line">${esc(t(ui.contactLine))}</p>
+        <p class="contact-mail"><a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a></p>
+        <button class="btn" type="button" data-copy="${esc(contact.email)}"><span aria-live="polite">${t(ui.copy)}</span></button>
+        </div>
+        <div class="entry">${links(
+          [
+            contact.linkedin ? ext(contact.linkedin, 'LinkedIn') : '',
+            contact.github ? ext(contact.github, 'GitHub') : '',
+            contact.whatsapp ? ext(`https://wa.me/${contact.whatsapp}`, 'WhatsApp') : '',
+            contact.cv ? ext(contact.cv, t(ui.downloadCv)) : '',
+          ].filter(Boolean),
+        )}</div></div>`;
   }
 }
 
 /** Uma seção sozinha, para o painel do planeta. */
 export function renderSection(id: SectionId) {
-  return `<section class="section section-${id} in-panel" aria-labelledby="${id}-title">${head(id)}${body(id)}</section>`;
+  return `<section class="section in-panel" aria-labelledby="${id}-title">${head(id, true)}${body(id)}</section>`;
 }
 
 export function renderSections() {
   return SECTION_ORDER.map(
-    (id) => `<section id="${id}" class="section section-${id}" aria-labelledby="${id}-title">
-      <div class="wrap">${head(id)}${body(id)}</div>
+    (id) => `<section id="${id}" class="section" aria-labelledby="${id}-title">
+      <div class="wrap">${head(id, false)}${body(id)}</div>
     </section>`,
   ).join('');
 }
