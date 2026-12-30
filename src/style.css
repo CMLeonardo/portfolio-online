@@ -305,7 +305,7 @@ button {
 .hero-card {
   position: absolute;
   bottom: clamp(36px, 9vh, 96px);
-  left: max(32px, (100vw - 1440px) / 2 + 32px);
+  left: max(32px, (100vw - 1440px) / 2);
   width: min(440px, 36vw);
   transition: opacity 0.4s, visibility 0.4s;
 }
