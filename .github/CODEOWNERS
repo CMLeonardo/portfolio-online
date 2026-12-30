@@ -1,0 +1,8 @@
+# Quem precisa aprovar mudanças neste repositório.
+# A regra da branch main exige a aprovação de um dono listado aqui.
+#
+# O GitHub só aceita pessoas e times com permissão de escrita. O Claude é um
+# aplicativo, então não pode ser dono: ele revisa os PRs, mas não aprova por aqui.
+# Não coloque o usuário "claude" nesta lista: seria uma conta comum, não o aplicativo.
+
+* @CMLeonardo
